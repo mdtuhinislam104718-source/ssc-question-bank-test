@@ -13546,9 +13546,19 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   window.sscIsAdmin = () => window.sscRole() === "admin";
   (function roleUI(){
     const st = document.createElement("style");
-    st.textContent = 'body:not([data-role="admin"]) [onclick*="openRecycleBin"],body:not([data-role="admin"]) [onclick*="deleteSelectedFromBank"],body:not([data-role="admin"]) [onclick*="deleteOneFromBank"],body:not([data-role="admin"]) [onclick*="deleteEditedMCQ"],body:not([data-role="admin"]) [onclick*="restoreDeleted"],body:not([data-role="admin"]) [onclick*="restoreAllDeleted"],body:not([data-role="admin"]) [onclick*="permanentlyDelete"],body:not([data-role="admin"]) details:has(#backupMini),body:not([data-role="admin"]) details:has(#driveStatus),body:not([data-role="admin"]) details:has(#geminiKey),body[data-role="viewer"] #questionAddHeader,body[data-role="viewer"] #addForm,body[data-role="viewer"] #ocrBox,body[data-role="viewer"] #bulkQuestionTextModal{display:none!important}';
+    st.textContent = 'body:not([data-role="admin"]) [onclick*="openRecycleBin"],body:not([data-role="admin"]) [onclick*="deleteSelectedFromBank"],body:not([data-role="admin"]) [onclick*="deleteOneFromBank"],body:not([data-role="admin"]) [onclick*="deleteEditedMCQ"],body:not([data-role="admin"]) [onclick*="restoreDeleted"],body:not([data-role="admin"]) [onclick*="restoreAllDeleted"],body:not([data-role="admin"]) [onclick*="permanentlyDelete"],body:not([data-role="admin"]) details:has(#backupMini),body:not([data-role="admin"]) details:has(#driveStatus),body:not([data-role="admin"]) details:has(#geminiKey),body[data-role="viewer"] [onclick*="openCreateStimulusForSelected"],body[data-role="viewer"] [onclick*="openBulkImagePicker"],body[data-role="viewer"] [onclick*="cleanChapterImages"],body[data-role="viewer"] [onclick*="openCropTool"],body[data-role="viewer"] [onclick*="openBulkMetaEditor"],body[data-role="viewer"] [onclick*="assignActiveFiltersToSelected"],body[data-role="viewer"] [onclick*="removeSelectedFromActiveMetadata"],body[data-role="viewer"] #questionAddHeader,body[data-role="viewer"] #addForm,body[data-role="viewer"] #ocrBox,body[data-role="viewer"] #bulkQuestionTextModal{display:none!important}@media print{#sscLogoutBtn{display:none!important}}';
     document.head.appendChild(st);
-    setInterval(() => { const r = window.sscRole(); if(document.body && document.body.dataset.role !== r) document.body.dataset.role = r; }, 800);
+    /* সবার জন্য Logout বোতাম (Login থাকলে ডান-নিচে দেখা যায়) */
+    const lb = document.createElement("button");
+    lb.id = "sscLogoutBtn"; lb.type = "button"; lb.textContent = "🚪 Logout";
+    lb.style.cssText = "position:fixed;right:12px;bottom:14px;z-index:9998;display:none;width:auto;margin:0;padding:9px 14px;border-radius:22px;border:1px solid #9db6d6;background:#fff;color:#1b467a;font-size:14px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.25)";
+    lb.onclick = () => { if(confirm("Logout করবেন?")) window.fbSignOut(); };
+    document.body.appendChild(lb);
+    setInterval(() => {
+      const r = window.sscRole();
+      if(document.body && document.body.dataset.role !== r) document.body.dataset.role = r;
+      lb.style.display = (r !== "none") ? "block" : "none";
+    }, 800);
   })();
   function hash53(s){
     let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
@@ -13919,7 +13929,7 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   };
 
   window.fbSignOut = async function(){
-    if(!fbAuth) return;
+    if(!fbAuth){ try{ localStorage.removeItem("ssc_authorized_device"); }catch(e){} location.reload(); return; }
     try{
       await fbAuth.signOut();
       try{ localStorage.removeItem("ssc_authorized_device"); }catch(e){}
