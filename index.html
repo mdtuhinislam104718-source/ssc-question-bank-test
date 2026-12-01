@@ -694,14 +694,12 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
     <h2 style="margin:0 0 4px;color:#1d4b82;font-size:22px">SSC Question Bank</h2>
     <div class="small" style="margin-bottom:16px;color:#475569">যেকোনো ফোন থেকে আপনার সংরক্ষিত প্রশ্ন ও ছবি পেতে অনুমোদিত Gmail দিয়ে লগইন করুন</div>
     <div id="authGateStatus" style="margin:0 0 12px;padding:9px 10px;border-radius:9px;background:#f1f6fc;border:1px solid #cbdcf2;font-size:13px;color:#23456b">⏳ সার্ভারের সাথে সংযোগ যাচাই হচ্ছে...</div>
-    <div style="text-align:left">
-      <label style="font-size:13px;font-weight:700;color:#334155">Email</label>
-      <input id="gateEmail" type="email" autocomplete="email" placeholder="example@gmail.com" style="margin-top:4px"/>
-      <label style="font-size:13px;font-weight:700;color:#334155;display:block;margin-top:6px">Password</label>
-      <input id="gatePassword" type="password" autocomplete="current-password" placeholder="Password দিন" onkeydown="if(event.key==='Enter'){event.preventDefault();fbGateSignIn();}" style="margin-top:4px"/>
-    </div>
-    <button type="button" onclick="fbGateSignIn()" style="margin-top:12px;padding:12px;font-size:16px;border-radius:10px">🔑 Login করুন</button>
-    <button type="button" class="light" onclick="fbGateGoogleLogin()" style="margin-top:8px;padding:11px;font-size:15px;border-radius:10px">G Google অ্যাকাউন্ট দিয়ে Login</button>
+    <input id="authGateEmail" type="text" inputmode="text" autocapitalize="none" autocomplete="username" placeholder="User ID" style="width:100%;margin:0 0 8px;box-sizing:border-box">
+    <input id="authGatePass" type="password" autocomplete="current-password" placeholder="Password" style="width:100%;margin:0 0 8px;box-sizing:border-box">
+    <button type="button" onclick="fbGateSignIn()" style="padding:12px;font-size:16px;border-radius:10px">🔑 Login করুন</button>
+    <div class="small" style="margin:12px 0 4px;color:#64748b">Admin হলে</div>
+    <button type="button" class="secondary" onclick="fbGateGoogleLogin()" style="padding:11px;font-size:14px;border-radius:10px">G Google অ্যাকাউন্ট দিয়ে Login</button>
+    <div class="small" style="margin-top:10px;color:#64748b">Admin-এর দেওয়া User ID ও Password দিয়ে প্রবেশ করুন। (Password ভুলে গেলে Admin-কে জানান।)</div>
     <div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0">
     </div>
   </div>
@@ -751,7 +749,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
     <b>👥 অনুমোদিত Gmail ম্যানেজ (Admin Control)</b>
     <div class="small" style="margin:4px 0 8px">কোডে হাত না দিয়েই এখান থেকে নতুন Gmail যোগ বা বাদ দিন। Security: এই তালিকা শুধু Firestore-এ সুরক্ষিত থাকে, HTML সোর্স কোডে দেখা যায় না।</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-      <input id="fbNewAllowedEmail" type="email" placeholder="friend@gmail.com" style="flex:1;min-width:170px;margin:0"/>
+      <input id="fbNewAllowedEmail" type="text" autocapitalize="none" autocomplete="off" placeholder="নতুন User ID (যেমন rahim01) বা Gmail" style="flex:1;min-width:170px;margin:0"/>
       <select id="fbNewAllowedRole" style="width:auto;min-width:125px;margin:0">
         <option value="viewer">শুধু দেখতে পারবে</option>
         <option value="editor">যোগ ও এডিট পারবে</option>
@@ -13438,12 +13436,14 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   async function verifyUserAccess(user){
     if(!user || !user.email || !fbDb) return "none";
     const email = String(user.email).trim().toLowerCase();
-    if(user.emailVerified === false) return "none";
     try{
       const snap = await fbDb.collection("allowed_users").doc(email).get();
       if(snap.exists){
         const data = snap.data() || {};
         if(data.active === false){ try{ localStorage.removeItem("ssc_role_cache_" + email); }catch(e){} return "none"; }
+        /* যাচাই-না-করা Email শুধু তখনই চলবে যখন Admin ঐ ব্যবহারকারীর allowPassword = true করেছেন */
+        const pwdOk = (user.providerData || []).some(p => p && p.providerId === "password") && data.allowPassword === true;
+        if(user.emailVerified === false && !pwdOk) return "none";
         const r = String(data.role || "viewer").toLowerCase();
         const role = (r === "admin" || r === "editor" || r === "viewer") ? r : "viewer";
         try{ localStorage.setItem("ssc_role_cache_" + email, role); }catch(e){}
@@ -13470,13 +13470,14 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
       }
       box.innerHTML = snap.docs.map(d => {
         const email = d.id;
+        const shownId = email.endsWith(ID_DOMAIN) ? email.slice(0, -ID_DOMAIN.length) + " (User ID)" : email;
         const data = d.data() || {};
         const role = data.role || "viewer";
         const isSelf = fbUser && String(fbUser.email || "").toLowerCase() === email;
         const badge = role === "admin" ? "👑 Admin" : (role === "editor" ? "✏️ Editor" : "👁 Viewer");
         const removeBtn = isSelf ? "" : `<button type="button" class="danger" style="width:auto;margin:0;padding:4px 8px;font-size:12px" onclick="fbRemoveAllowedUser('${email.replace(/'/g, "\'")}')">বাদ দিন</button>`;
         return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;margin:4px 0;border:1px solid #e2e8f0;border-radius:7px;background:#f8fafc">
-          <span style="overflow-wrap:anywhere"><b>${esc(email)}</b> · ${badge}</span>
+          <span style="overflow-wrap:anywhere"><b>${esc(shownId)}</b> · ${badge}</span>
           ${removeBtn}
         </div>`;
       }).join("");
@@ -13489,23 +13490,25 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
     if(fbUserRole !== "admin" || !fbDb) return;
     const emailInput = document.getElementById("fbNewAllowedEmail");
     const roleSelect = document.getElementById("fbNewAllowedRole");
-    const email = String(emailInput?.value || "").trim().toLowerCase();
+    const raw = String(emailInput?.value || "").trim().toLowerCase();
     const role = roleSelect?.value || "viewer";
-    if(!email || !email.includes("@")){
-      alert("সঠিক Gmail ঠিকানা লিখুন।");
+    const isId = !raw.includes("@");
+    if(isId && !/^[a-z0-9._-]{3,30}$/.test(raw)){
+      alert("User ID ৩–৩০ অক্ষরের হবে (ইংরেজি ছোট অক্ষর, সংখ্যা, . _ - চলবে)। বা পুরো Gmail লিখুন।");
       return;
     }
+    const email = isId ? raw + ID_DOMAIN : raw;
     try{
-      await fbDb.collection("allowed_users").doc(email).set({
+      await fbDb.collection("allowed_users").doc(email).set(Object.assign({
         email: email,
         role: role,
         active: true,
         addedBy: fbUser.email || fbUser.uid,
         updatedAt: new Date().toISOString()
-      });
+      }, isId ? { allowPassword: true } : {}));
       if(emailInput) emailInput.value = "";
       await loadAllowedUsersList();
-      alert("✅ " + email + " অনুমোদিত তালিকায় যুক্ত হয়েছে।");
+      alert(isId ? ("✅ অনুমতি যুক্ত হয়েছে।\nএখন Firebase → Authentication → Users → Add user-এ গিয়ে\nEmail: " + email + "\nএবং একটি Password দিয়ে অ্যাকাউন্ট খুলুন। তারপর User ID (" + raw + ") ও Password ব্যবহারকারীকে দিন।") : ("✅ " + email + " অনুমোদিত তালিকায় যুক্ত হয়েছে।"));
     }catch(err){
       alert("যোগ করা যায়নি: " + (err.message || err));
     }
@@ -13535,17 +13538,17 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
   const lsSet = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
   /* Admin পরীক্ষা: Offline-এ আগে যাচাই হওয়া role দিয়েও চলে */
-  window.sscIsAdmin = () => {
-    if(fbUserRole === "admin") return true;
-    if(fbUserRole !== "none") return false;
-    const em = String(lsGet("ssc_authorized_device") || "").trim().toLowerCase();
-    return !!em && lsGet("ssc_role_cache_" + em) === "admin";
+  window.sscRole = () => {
+    let r = fbUserRole;
+    if(r === "none"){ const em = String(lsGet("ssc_authorized_device") || "").trim().toLowerCase(); r = (em && lsGet("ssc_role_cache_" + em)) || "none"; }
+    return (r === "admin" || r === "editor" || r === "viewer") ? r : "none";
   };
+  window.sscIsAdmin = () => window.sscRole() === "admin";
   (function roleUI(){
     const st = document.createElement("style");
-    st.textContent = 'body:not([data-role="admin"]) [onclick*="openRecycleBin"],body:not([data-role="admin"]) [onclick*="deleteSelectedFromBank"],body:not([data-role="admin"]) [onclick*="deleteOneFromBank"],body:not([data-role="admin"]) [onclick*="deleteEditedMCQ"],body:not([data-role="admin"]) [onclick*="restoreDeleted"],body:not([data-role="admin"]) [onclick*="restoreAllDeleted"],body:not([data-role="admin"]) [onclick*="permanentlyDelete"]{display:none!important}';
+    st.textContent = 'body:not([data-role="admin"]) [onclick*="openRecycleBin"],body:not([data-role="admin"]) [onclick*="deleteSelectedFromBank"],body:not([data-role="admin"]) [onclick*="deleteOneFromBank"],body:not([data-role="admin"]) [onclick*="deleteEditedMCQ"],body:not([data-role="admin"]) [onclick*="restoreDeleted"],body:not([data-role="admin"]) [onclick*="restoreAllDeleted"],body:not([data-role="admin"]) [onclick*="permanentlyDelete"],body:not([data-role="admin"]) details:has(#backupMini),body:not([data-role="admin"]) details:has(#driveStatus),body:not([data-role="admin"]) details:has(#geminiKey),body[data-role="viewer"] #questionAddHeader,body[data-role="viewer"] #addForm,body[data-role="viewer"] #ocrBox,body[data-role="viewer"] #bulkQuestionTextModal{display:none!important}';
     document.head.appendChild(st);
-    setInterval(() => { const r = window.sscIsAdmin() ? "admin" : "user"; if(document.body && document.body.dataset.role !== r) document.body.dataset.role = r; }, 800);
+    setInterval(() => { const r = window.sscRole(); if(document.body && document.body.dataset.role !== r) document.body.dataset.role = r; }, 800);
   })();
   function hash53(s){
     let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
@@ -13652,14 +13655,29 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
     const noHistory = lsGet("ssc_cloud_live_synced") === null;
     const cloudBinKeys = new Set(cloud.bin.map(questionKey));
     const map = new Map(), toBin = [], revived = []; let localOnly = 0;
+    /* একই প্রশ্ন (একই id) অন্য ডিভাইসে Edit হলে: ফোনে অপরিবর্তিত থাকলে Cloud-এর নতুন সংস্করণ নেবে (ডুপ্লিকেট হবে না);
+       ফোনে নিজে Edit করা থাকলে নিজের সংস্করণ থাকবে (সাধারণ ব্যবহারকারীর Edit-করা কপি শুধু তার ফোনেই থাকে, Cloud-এ যায় না) */
+    const localById = new Map(), superseded = new Set();
+    mcqs.forEach(x => { if(x && x.id !== undefined && x.id !== null) localById.set(String(x.id), x); });
     for(const q of cloud.items){
       const k = questionKey(q);
+      if(q && q.id !== undefined && q.id !== null){
+        const l = localById.get(String(q.id));
+        if(l && l !== q){
+          const lk = questionKey(l);
+          if(lk !== k){
+            if(liveSynced.has(hash53(lk))) superseded.add(l);
+            else { map.set(lk, l); continue; }
+          }
+        }
+      }
       if(!localT.has(k)){ map.set(k, q); continue; }
       const h = hash53(k);
       /* আমার মোছা আগেই Cloud-এ গিয়েছিল, কিন্তু এখন Cloud-এ প্রশ্নটা সক্রিয় = অন্য ডিভাইসে Restore বা নতুন করে যোগ হয়েছে */
       if(tombPushed.has(h) && !cloudH.has(h)){ revived.push(k); map.set(k, q); }
     }
     for(const q of mcqs){
+      if(superseded.has(q)) continue;
       const k = questionKey(q);
       if(map.has(k)){ if(!preferCloud) map.set(k, q); continue; }
       const hq = hash53(k);
@@ -13864,18 +13882,28 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
     document.addEventListener("visibilitychange", () => { if(!document.hidden && fbUser && !pushing) window.fbPullFromCloud(false); });
   }
 
+  /* ===== User ID + Password Login (Admin অ্যাকাউন্ট খুলে দেন) ===== */
+  const ID_DOMAIN = "@ssc.local";
+  const idToEmail = v => { v = String(v || "").trim().toLowerCase(); return v.includes("@") ? v : v + ID_DOMAIN; };
+  function authErrMsg(err){
+    const c = (err && err.code) || "";
+    if(["auth/invalid-credential","auth/wrong-password","auth/user-not-found","auth/invalid-login-credentials"].includes(c)) return "User ID বা Password ভুল।";
+    if(c === "auth/too-many-requests") return "অনেকবার চেষ্টা হয়েছে, কিছুক্ষণ পরে আবার চেষ্টা করুন।";
+    if(c === "auth/operation-not-allowed") return "Firebase-এ Email/Password চালু করা নেই।";
+    if(c === "auth/network-request-failed") return "Internet সংযোগ নেই।";
+    if(c === "auth/user-disabled") return "এই অ্যাকাউন্ট বন্ধ করা হয়েছে।";
+    return (err && err.message) || String(err);
+  }
   window.fbGateSignIn = async function(){
-    if(!fbAuth){ alert("আগে index.html ফাইলে FIREBASE_CONFIG বসান।"); return; }
-    const email = (document.getElementById("gateEmail")?.value || "").trim();
-    const pass = document.getElementById("gatePassword")?.value || "";
-    if(!email || !pass){ alert("Email এবং Password দিন।"); return; }
-    try{
-      setStatus("⏳ Login হচ্ছে...");
-      await fbAuth.signInWithEmailAndPassword(email, pass);
-    }catch(err){
-      setStatus("🔴 Login ব্যর্থ: " + (err.message || err));
-      alert("Login ব্যর্থ: " + (err.message || err));
-    }
+    if(!fbAuth){ alert("Firebase চালু হয়নি।"); return; }
+    const idEl = document.getElementById("authGateEmail"), pEl = document.getElementById("authGatePass");
+    const id = ((idEl && idEl.value) || "").trim(), pass = (pEl && pEl.value) || "";
+    if(!id || !pass){ alert("User ID ও Password দিন।"); return; }
+    try{ setStatus("⏳ Login হচ্ছে..."); await fbAuth.signInWithEmailAndPassword(idToEmail(id), pass); }
+    catch(err){ setStatus("🔴 Login ব্যর্থ"); alert("Login ব্যর্থ: " + authErrMsg(err)); }
+  };
+  window.fbGateSignUp = window.fbGateResetPassword = async function(){
+    alert("নতুন অ্যাকাউন্ট বা Password বদলাতে Admin-কে জানান।");
   };
 
   window.fbGateGoogleLogin = async function(){
