@@ -686,6 +686,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 
 </script>
 
+<script>try{if(localStorage.getItem("ssc_authorized_device")){var __st=document.createElement("style");__st.id="sscNoGate";__st.textContent="#authGateModal{display:none!important}";document.head.appendChild(__st);}}catch(e){}</script>
 </head>
 <body>
 <div id="authGateModal" style="position:fixed;inset:0;z-index:999999;background:linear-gradient(135deg,#1b467a 0%,#245a9b 55%,#316fb8 100%);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto">
@@ -5339,6 +5340,7 @@ function saveNonMcqModal(){
      alert("Selected Question-এ সংশোধন করা হয়েছে। মূল Question Bank-এর প্রশ্ন পরিবর্তন হয়নি।");
      return;
    }
+   if(!sscCanEditBank()){alert("🚫 মূল Question Bank বদলানো যাবে না। প্রশ্ন সংশোধন করতে ‘নির্বাচিত প্রশ্ন (See Selection)’ পাতা থেকে Edit করুন — সেটা শুধু Print-এর জন্য।");document.getElementById("editNonMcqModal").classList.add("hidden");return;}
    orig.stimulus=stimulus;
    orig.cqParts=cqParts;
    orig.edited=true;
@@ -5391,7 +5393,16 @@ async function deleteSelectedFromBank(){
 }
 let editReturnToSelection=false;
 // Edits made inside See Selection are temporary and do NOT change the main Question Bank.
-const selectionEditBuffer=new Map();
+const selectionEditBuffer=(function(){   /* Print-এর জন্য করা Edit Refresh করলেও থাকবে (শুধু এই ফোনে) */
+  const KEY="ssc_sel_edit_buffer_v1", m=new Map();
+  try{ JSON.parse(localStorage.getItem(KEY)||"[]").forEach(p=>m.set(p[0],p[1])); }catch(e){}
+  const persist=()=>{ try{ localStorage.setItem(KEY,JSON.stringify([...m])); }catch(e){} };
+  const os=m.set.bind(m), od=m.delete.bind(m), oc=m.clear.bind(m);
+  m.set=(k,v)=>{ const r=os(k,v); persist(); return r; };
+  m.delete=k=>{ const r=od(k); persist(); return r; };
+  m.clear=()=>{ oc(); persist(); };
+  return m;
+})();
 const selectionStimulusEditing=new Set();
 function getSelectionGroupForItem(id){
   try{
@@ -5559,6 +5570,7 @@ function saveEdit(){
     alert("Selected MCQ-তে সংশোধন করা হয়েছে। মূল Question Bank-এর প্রশ্ন পরিবর্তন হয়নি।");
     return;
   }
+  if(!sscCanEditBank()){alert("🚫 মূল Question Bank বদলানো যাবে না। প্রশ্ন সংশোধন করতে ‘নির্বাচিত প্রশ্ন (See Selection)’ পাতা থেকে Edit করুন — সেটা শুধু Print-এর জন্য।");closeEdit();return;}
   x.stimulus=stimulus; x.q=q; x.opts=opts; x.ans=ans; x.image=editQuestionImage||""; x.edited=true;
   selectionEditBuffer.delete(id); save(); editReturnToSelection=false; closeEdit();
   if(currentSubject&&currentChapter)renderChapter();
@@ -9262,6 +9274,7 @@ function ensureDeletedItemsKeySet(){
   return __deletedItemsKeySet;
 }
 function sscIsAdminNow(){return typeof window.sscIsAdmin==='function'&&window.sscIsAdmin();}
+function sscCanEditBank(){const r=typeof window.sscRole==='function'?window.sscRole():'none';return r==='admin'||r==='editor';}
 function sscAdminOnly(){if(sscIsAdminNow())return true;alert('🚫 শুধু Admin এটি করতে পারবেন (Delete / Restore / Permanent Delete)।');return false;}
 async function markQuestionsDeleted(items){
   if(!sscIsAdminNow())throw new Error('শুধু Admin প্রশ্ন Delete করতে পারবেন।');
@@ -13385,7 +13398,11 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
     if(s2) s2.textContent = msg;
   }
 
+  let authResolved = false;
   window.showAuthGate = function(){
+    /* আগে অনুমোদিত ডিভাইসে Refresh-এর সময় Firebase-এর উত্তর আসার আগে Login পাতা দেখানো হবে না */
+    if(!authResolved && localStorage.getItem("ssc_authorized_device")) return;
+    const ng = document.getElementById("sscNoGate"); if(ng) ng.remove();
     const gate = document.getElementById("authGateModal");
     if(gate) gate.style.display = "flex";
   };
@@ -13546,7 +13563,7 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   window.sscIsAdmin = () => window.sscRole() === "admin";
   (function roleUI(){
     const st = document.createElement("style");
-    st.textContent = 'body:not([data-role="admin"]) [onclick*="openRecycleBin"],body:not([data-role="admin"]) [onclick*="deleteSelectedFromBank"],body:not([data-role="admin"]) [onclick*="deleteOneFromBank"],body:not([data-role="admin"]) [onclick*="deleteEditedMCQ"],body:not([data-role="admin"]) [onclick*="restoreDeleted"],body:not([data-role="admin"]) [onclick*="restoreAllDeleted"],body:not([data-role="admin"]) [onclick*="permanentlyDelete"],body:not([data-role="admin"]) details:has(#backupMini),body:not([data-role="admin"]) details:has(#driveStatus),body:not([data-role="admin"]) details:has(#geminiKey),body[data-role="viewer"] [onclick*="openCreateStimulusForSelected"],body[data-role="viewer"] [onclick*="openBulkImagePicker"],body[data-role="viewer"] [onclick*="cleanChapterImages"],body[data-role="viewer"] [onclick*="openCropTool"],body[data-role="viewer"] [onclick*="openBulkMetaEditor"],body[data-role="viewer"] [onclick*="assignActiveFiltersToSelected"],body[data-role="viewer"] [onclick*="removeSelectedFromActiveMetadata"],body[data-role="viewer"] #questionAddHeader,body[data-role="viewer"] #addForm,body[data-role="viewer"] #ocrBox,body[data-role="viewer"] #bulkQuestionTextModal{display:none!important}@media print{#sscLogoutBtn{display:none!important}}';
+    st.textContent = 'body:not([data-role="admin"]) [onclick*="openRecycleBin"],body:not([data-role="admin"]) [onclick*="deleteSelectedFromBank"],body:not([data-role="admin"]) [onclick*="deleteOneFromBank"],body:not([data-role="admin"]) [onclick*="deleteEditedMCQ"],body:not([data-role="admin"]) [onclick*="restoreDeleted"],body:not([data-role="admin"]) [onclick*="restoreAllDeleted"],body:not([data-role="admin"]) [onclick*="permanentlyDelete"],body:not([data-role="admin"]) details:has(#backupMini),body:not([data-role="admin"]) details:has(#driveStatus),body:not([data-role="admin"]) details:has(#geminiKey),body[data-role="viewer"] [onclick*="openCreateStimulusForSelected"],body[data-role="viewer"] [onclick*="openBulkImagePicker"],body[data-role="viewer"] [onclick*="cleanChapterImages"],body[data-role="viewer"] [onclick*="openCropTool"],body[data-role="viewer"] [onclick*="openBulkMetaEditor"],body[data-role="viewer"] [onclick*="assignActiveFiltersToSelected"],body[data-role="viewer"] [onclick*="removeSelectedFromActiveMetadata"],body[data-role="viewer"] [onclick*="openEdit("],body[data-role="viewer"] [onclick*="openNonMcqModal("],body[data-role="viewer"] [onclick*="openNonMcqEdit("],body[data-role="viewer"] #questionAddHeader,body[data-role="viewer"] #addForm,body[data-role="viewer"] #ocrBox,body[data-role="viewer"] #bulkQuestionTextModal{display:none!important}@media print{#sscLogoutBtn{display:none!important}}';
     document.head.appendChild(st);
     /* সবার জন্য Logout বোতাম (Login থাকলে ডান-নিচে দেখা যায়) */
     const lb = document.createElement("button");
@@ -13959,6 +13976,7 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
       fbAuth = firebase.auth();
       fbDb = firebase.firestore();
       fbAuth.onAuthStateChanged(async (user) => {
+      authResolved = true;
         if(!user){
           fbUser = null;
           fbUserRole = "none";
@@ -13989,6 +14007,48 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
       setStatus("🔴 Firebase চালু করা যায়নি: " + (err.message || err));
     }
   });
+})();
+</script>
+<script>/* Refresh করলে একই পাতায় ফিরে আসা: বিষয়, অধ্যায়, প্রশ্নের ধরন ও "নির্বাচিত প্রশ্ন" পাতা */
+(function(){
+  const KEY = "ssc_view_v1", $ = id => document.getElementById(id), sleep = ms => new Promise(r => setTimeout(r, ms));
+  let restoring = true;
+  function snap(){
+    try{
+      const s = $("subjectSelect"), c = $("chapterSelect"), sel = $("selectionModal");
+      localStorage.setItem(KEY, JSON.stringify({
+        s: s ? s.value : "", c: c ? c.value : "",
+        t: (typeof activeQuestionType !== "undefined") ? activeQuestionType : "",
+        sel: !!(sel && !sel.classList.contains("hidden")), y: window.scrollY || 0
+      }));
+    }catch(e){}
+  }
+  setInterval(() => { if(!restoring) snap(); }, 800);
+  window.addEventListener("pagehide", () => { if(!restoring) snap(); });
+  document.addEventListener("visibilitychange", () => { if(document.hidden && !restoring) snap(); });
+  const hasOpt = (el, v) => !!el && Array.from(el.options || []).some(o => o.value === v);
+  async function restore(){
+    let v = null;
+    try{ v = JSON.parse(localStorage.getItem(KEY) || "null"); }catch(e){}
+    try{
+      try{ await window.__dataReady; }catch(e){}
+      if(v && v.s){
+        const s = $("subjectSelect");
+        for(let i = 0; i < 40 && !hasOpt(s, v.s); i++) await sleep(150);
+        if(hasOpt(s, v.s)){
+          s.value = v.s; s.dispatchEvent(new Event("change", { bubbles: true }));
+          await sleep(250);
+          const c = $("chapterSelect");
+          if(v.c && hasOpt(c, v.c)){ c.value = v.c; c.dispatchEvent(new Event("change", { bubbles: true })); await sleep(250); }
+          if(v.t && typeof setQuestionTypeFilter === "function"){ try{ setQuestionTypeFilter(v.t); }catch(e){} await sleep(150); }
+          if(v.sel && typeof openSelection === "function" && typeof selectedIds !== "undefined" && selectedIds.size){ try{ openSelection(); }catch(e){} }
+          if(v.y) window.scrollTo(0, v.y);
+        }
+      }
+    }catch(e){ console.warn("view restore failed", e); }
+    restoring = false;
+  }
+  if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
 </body>
