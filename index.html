@@ -647,7 +647,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 /* V176: প্রশ্নে যোগ করা ছবি/ডায়াগ্রাম আলাদা বক্সের মতো না লেগে প্রশ্নেরই অংশ মনে হবে — বর্ডার/গোল কোণা নেই, বাঁ-দিকে লেখার সাথে সাজানো, আগের চেয়ে বড় */
 #mcqList .questionPhotoInlineWrap{justify-content:flex-start!important;margin:4px 0 2px!important}
 #mcqList .questionPhotoInline,#mcqList .questionPhotoSide,#mcqList .mcq-photo,#mcqList .stimulus-photo{border:0!important;border-radius:0!important;box-shadow:none!important;margin:3px 0!important;max-width:min(100%,280px)!important;max-height:230px!important;background:#fff!important}
-
+/* Image Add মেনু কার্ডের বাইরে কাটা না পড়ার জন্য */
+.menuOpen{content-visibility:visible!important;overflow:visible!important;contain:none!important;position:relative;z-index:60}
+.imageMenu{max-height:70vh;overflow:auto;z-index:70}
 </style>
 
 
@@ -2657,14 +2659,22 @@ function groupMCQsByStimulus(data){
     .filter(g=>g.items.length);
 }
 
+/* মেনু খোলা থাকলে প্রশ্নের কার্ডের কাটা-ছাঁটা (content-visibility) বন্ধ থাকে, যাতে "ডায়াগ্রাম আঁকুন" পর্যন্ত পুরো মেনু দেখা যায় */
+function __clearMenuOpen(){document.querySelectorAll('.menuOpen').forEach(x=>x.classList.remove('menuOpen'));}
 function toggleImageMenu(id){
   const m=document.getElementById(id); if(!m)return;
   document.querySelectorAll('.imageMenu').forEach(x=>{if(x!==m)x.classList.add('hidden');});
   m.classList.toggle('hidden');
+  __clearMenuOpen();
+  if(!m.classList.contains('hidden')){
+    const card=m.closest('.mcq,.selectedQ,.stem-box,.stimBox,.stimulusGroup')||m.parentElement;
+    if(card) card.classList.add('menuOpen');
+    try{ setTimeout(()=>{ const r=m.getBoundingClientRect(); if(r.bottom>innerHeight-8) window.scrollBy({top:r.bottom-innerHeight+16,behavior:'smooth'}); },60); }catch(e){}
+  }
 }
-function closeImageMenu(id){document.getElementById(id)?.classList.add('hidden');}
+function closeImageMenu(id){document.getElementById(id)?.classList.add('hidden');__clearMenuOpen();}
 document.addEventListener('click',e=>{
-  if(!e.target.closest('.imageMenuWrap')) document.querySelectorAll('.imageMenu').forEach(x=>x.classList.add('hidden'));
+  if(!e.target.closest('.imageMenuWrap')){ document.querySelectorAll('.imageMenu').forEach(x=>x.classList.add('hidden')); __clearMenuOpen(); }
 });
 function openImagePicker(inputId,menuId){
   try{
