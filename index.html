@@ -2833,6 +2833,7 @@ function renderQuestionBlock(x,i,numberOffset=0){
   </div>`;
 }
 async function handleStimulusPhoto(id,input){
+  if(!sscCanEditBank()){alert("🚫 মূল Question Bank-এর প্রশ্ন বা ছবি বদলানো যাবে না। সংশোধন করতে ‘নির্বাচিত প্রশ্ন (See Selection)’ পাতা ব্যবহার করুন।");return;}
   const f=input?.files?.[0]; if(!f)return;
   { const _ok=await cropOpenWithFile(id,"stim",f); if(_ok){ input.value=""; return; } }
   try{
@@ -2847,6 +2848,7 @@ async function handleStimulusPhoto(id,input){
   }catch(e){input.value="";console.error(e);alert("উদ্দীপকের ছবিটি নেওয়া যায়নি।\n\n"+(e?.message||"আবার চেষ্টা করুন।"));}
 }
 function removeStimulusPhoto(id){
+  if(!sscCanEditBank()){alert("🚫 মূল Question Bank-এর প্রশ্ন বা ছবি বদলানো যাবে না। সংশোধন করতে ‘নির্বাচিত প্রশ্ন (See Selection)’ পাতা ব্যবহার করুন।");return;}
   const item=getQuestionById(id);
   if(!item)return;
   // Stimulus photo is stored on one MCQ in the stimulus group.
@@ -2871,6 +2873,7 @@ function __stimEditPreview(){
   try{ renderMathDisplay(pv); }catch(e){}
 }
 function openMainStimulusEdit(stimulusText){
+  if(!sscCanEditBank()){alert("🚫 মূল Question Bank-এর প্রশ্ন বা ছবি বদলানো যাবে না। সংশোধন করতে ‘নির্বাচিত প্রশ্ন (See Selection)’ পাতা ব্যবহার করুন।");return;}
   const oldText=getRealStimulus(stimulusText||'');
   if(!oldText)return;
   const key=stimulusGroupKey(oldText)||oldText.replace(/\s+/g,' ').trim();
@@ -5137,6 +5140,7 @@ async function cropOpenWithFile(id,mode,file){
   }catch(e){ console.warn('cropOpenWithFile',e); return false; }
 }
 async function handleQuestionPhoto(id,input){
+  if(!sscCanEditBank()){alert("🚫 মূল Question Bank-এর প্রশ্ন বা ছবি বদলানো যাবে না। সংশোধন করতে ‘নির্বাচিত প্রশ্ন (See Selection)’ পাতা ব্যবহার করুন।");return;}
   const f=input?.files?.[0];
   if(!f)return;
   { const _it=getQuestionById(id); if(_it){ const _ok=await cropOpenWithFile(id,_it.type==="cq"?"stim":undefined,f); if(_ok){ input.value=""; return; } } }
@@ -5154,6 +5158,7 @@ async function handleQuestionPhoto(id,input){
   }catch(e){input.value="";alert("ছবিটি নেওয়া যায়নি। আবার চেষ্টা করুন।");}
 }
 function removeQuestionPhoto(ev,id,menuId){
+  if(!sscCanEditBank()){alert("🚫 মূল Question Bank-এর প্রশ্ন বা ছবি বদলানো যাবে না। সংশোধন করতে ‘নির্বাচিত প্রশ্ন (See Selection)’ পাতা ব্যবহার করুন।");return;}
   if(ev){ev.preventDefault();ev.stopPropagation();}
   try{if(menuId)closeImageMenu(menuId);}catch(e){}
   const item=getQuestionById(id);
@@ -13565,7 +13570,7 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   window.sscIsAdmin = () => window.sscRole() === "admin";
   (function roleUI(){
     const st = document.createElement("style");
-    st.textContent = 'body:not([data-role="admin"]) [onclick*="openRecycleBin"],body:not([data-role="admin"]) [onclick*="deleteSelectedFromBank"],body:not([data-role="admin"]) [onclick*="deleteOneFromBank"],body:not([data-role="admin"]) [onclick*="deleteEditedMCQ"],body:not([data-role="admin"]) [onclick*="restoreDeleted"],body:not([data-role="admin"]) [onclick*="restoreAllDeleted"],body:not([data-role="admin"]) [onclick*="permanentlyDelete"],body:not([data-role="admin"]) details:has(#backupMini),body:not([data-role="admin"]) details:has(#driveStatus),body:not([data-role="admin"]) details:has(#geminiKey),body[data-role="viewer"] [onclick*="openCreateStimulusForSelected"],body[data-role="viewer"] [onclick*="openBulkImagePicker"],body[data-role="viewer"] [onclick*="cleanChapterImages"],body[data-role="viewer"] [onclick*="openCropTool"],body[data-role="viewer"] [onclick*="openBulkMetaEditor"],body[data-role="viewer"] [onclick*="assignActiveFiltersToSelected"],body[data-role="viewer"] [onclick*="removeSelectedFromActiveMetadata"],body[data-role="viewer"] [onclick*="openEdit("],body[data-role="viewer"] [onclick*="editNonMCQ("],body[data-role="viewer"] [onclick*="openNonMcqModal("],body[data-role="viewer"] [onclick*="openNonMcqEdit("],body[data-role="viewer"] #questionAddHeader,body[data-role="viewer"] #addForm,body[data-role="viewer"] #ocrBox,body[data-role="viewer"] #bulkQuestionTextModal{display:none!important}@media print{#sscLogoutBtn{display:none!important}}';
+    st.textContent = 'body:not([data-role="admin"]) [onclick*="openRecycleBin"],body:not([data-role="admin"]) [onclick*="deleteSelectedFromBank"],body:not([data-role="admin"]) [onclick*="deleteOneFromBank"],body:not([data-role="admin"]) [onclick*="deleteEditedMCQ"],body:not([data-role="admin"]) [onclick*="restoreDeleted"],body:not([data-role="admin"]) [onclick*="restoreAllDeleted"],body:not([data-role="admin"]) [onclick*="permanentlyDelete"],body:not([data-role="admin"]) details:has(#backupMini),body:not([data-role="admin"]) details:has(#driveStatus),body:not([data-role="admin"]) details:has(#geminiKey),body[data-role="viewer"] [onclick*="openCreateStimulusForSelected"],body[data-role="viewer"] [onclick*="openBulkImagePicker"],body[data-role="viewer"] [onclick*="cleanChapterImages"],body[data-role="viewer"] [onclick*="openCropTool"],body[data-role="viewer"] [onclick*="openBulkMetaEditor"],body[data-role="viewer"] [onclick*="assignActiveFiltersToSelected"],body[data-role="viewer"] [onclick*="removeSelectedFromActiveMetadata"],body[data-role="viewer"] [onclick*="openEdit("],body[data-role="viewer"] [onclick*="editNonMCQ("],body[data-role="viewer"] .imageMenuWrap,body[data-role="viewer"] .imageAddBox,body[data-role="viewer"] .imageRemoveBox,body[data-role="viewer"] [onclick*="openMainStimulusEdit"],body[data-role="viewer"] .mcqTools button:not([onclick*="Selection"]),body[data-role="viewer"] [onclick*="openNonMcqModal("],body[data-role="viewer"] [onclick*="openNonMcqEdit("],body[data-role="viewer"] #questionAddHeader,body[data-role="viewer"] #addForm,body[data-role="viewer"] #ocrBox,body[data-role="viewer"] #bulkQuestionTextModal{display:none!important}@media print{#sscLogoutBtn{display:none!important}}';
     document.head.appendChild(st);
     /* সবার জন্য Logout বোতাম (Login থাকলে ডান-নিচে দেখা যায়) */
     const lb = document.createElement("button");
