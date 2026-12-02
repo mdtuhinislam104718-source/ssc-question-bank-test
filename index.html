@@ -5289,6 +5289,7 @@ function fillNonMcqModalFields(x, mode){
  document.getElementById("editCqGha").value=isMath?"":(byLetter["ঘ"]||"");
 }
 function editNonMCQ(id){
+  if(!sscCanEditBank()){alert("🚫 মূল Question Bank-এর প্রশ্ন বদলানো যাবে না। প্রশ্ন সংশোধন করতে ‘নির্বাচিত প্রশ্ন (See Selection)’ পাতা থেকে Edit করুন — সেটা শুধু ঐ পাতা ও Print-এর জন্য।");return;}
  const x=getQuestionById(id);if(!x)return;
  fillNonMcqModalFields(x,"bank");
  document.getElementById("editNonMcqModal").classList.remove("hidden");
@@ -5522,6 +5523,7 @@ function getSelectionViewItem(id){
   return e ? {...x,...e,opts:[...(e.opts||x.opts||[])]} : x;
 }
 function openEdit(id){
+  if(!sscCanEditBank()){alert("🚫 মূল Question Bank-এর প্রশ্ন বদলানো যাবে না। প্রশ্ন সংশোধন করতে ‘নির্বাচিত প্রশ্ন (See Selection)’ পাতা থেকে Edit করুন — সেটা শুধু ঐ পাতা ও Print-এর জন্য।");return;}
   editReturnToSelection=false;
   const x=getQuestionById(id);
   if(!x)return;
@@ -13563,7 +13565,7 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   window.sscIsAdmin = () => window.sscRole() === "admin";
   (function roleUI(){
     const st = document.createElement("style");
-    st.textContent = 'body:not([data-role="admin"]) [onclick*="openRecycleBin"],body:not([data-role="admin"]) [onclick*="deleteSelectedFromBank"],body:not([data-role="admin"]) [onclick*="deleteOneFromBank"],body:not([data-role="admin"]) [onclick*="deleteEditedMCQ"],body:not([data-role="admin"]) [onclick*="restoreDeleted"],body:not([data-role="admin"]) [onclick*="restoreAllDeleted"],body:not([data-role="admin"]) [onclick*="permanentlyDelete"],body:not([data-role="admin"]) details:has(#backupMini),body:not([data-role="admin"]) details:has(#driveStatus),body:not([data-role="admin"]) details:has(#geminiKey),body[data-role="viewer"] [onclick*="openCreateStimulusForSelected"],body[data-role="viewer"] [onclick*="openBulkImagePicker"],body[data-role="viewer"] [onclick*="cleanChapterImages"],body[data-role="viewer"] [onclick*="openCropTool"],body[data-role="viewer"] [onclick*="openBulkMetaEditor"],body[data-role="viewer"] [onclick*="assignActiveFiltersToSelected"],body[data-role="viewer"] [onclick*="removeSelectedFromActiveMetadata"],body[data-role="viewer"] [onclick*="openEdit("],body[data-role="viewer"] [onclick*="openNonMcqModal("],body[data-role="viewer"] [onclick*="openNonMcqEdit("],body[data-role="viewer"] #questionAddHeader,body[data-role="viewer"] #addForm,body[data-role="viewer"] #ocrBox,body[data-role="viewer"] #bulkQuestionTextModal{display:none!important}@media print{#sscLogoutBtn{display:none!important}}';
+    st.textContent = 'body:not([data-role="admin"]) [onclick*="openRecycleBin"],body:not([data-role="admin"]) [onclick*="deleteSelectedFromBank"],body:not([data-role="admin"]) [onclick*="deleteOneFromBank"],body:not([data-role="admin"]) [onclick*="deleteEditedMCQ"],body:not([data-role="admin"]) [onclick*="restoreDeleted"],body:not([data-role="admin"]) [onclick*="restoreAllDeleted"],body:not([data-role="admin"]) [onclick*="permanentlyDelete"],body:not([data-role="admin"]) details:has(#backupMini),body:not([data-role="admin"]) details:has(#driveStatus),body:not([data-role="admin"]) details:has(#geminiKey),body[data-role="viewer"] [onclick*="openCreateStimulusForSelected"],body[data-role="viewer"] [onclick*="openBulkImagePicker"],body[data-role="viewer"] [onclick*="cleanChapterImages"],body[data-role="viewer"] [onclick*="openCropTool"],body[data-role="viewer"] [onclick*="openBulkMetaEditor"],body[data-role="viewer"] [onclick*="assignActiveFiltersToSelected"],body[data-role="viewer"] [onclick*="removeSelectedFromActiveMetadata"],body[data-role="viewer"] [onclick*="openEdit("],body[data-role="viewer"] [onclick*="editNonMCQ("],body[data-role="viewer"] [onclick*="openNonMcqModal("],body[data-role="viewer"] [onclick*="openNonMcqEdit("],body[data-role="viewer"] #questionAddHeader,body[data-role="viewer"] #addForm,body[data-role="viewer"] #ocrBox,body[data-role="viewer"] #bulkQuestionTextModal{display:none!important}@media print{#sscLogoutBtn{display:none!important}}';
     document.head.appendChild(st);
     /* সবার জন্য Logout বোতাম (Login থাকলে ডান-নিচে দেখা যায়) */
     const lb = document.createElement("button");
@@ -14023,7 +14025,14 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
       }));
     }catch(e){}
   }
-  setInterval(() => { if(!restoring) snap(); }, 800);
+  /* "নির্বাচিত প্রশ্ন" পাতার সংশোধন শুধু নির্বাচিত থাকা পর্যন্ত থাকে; নির্বাচন বাতিল হলে সংশোধনও চলে যায় */
+  function pruneEdits(){
+    try{
+      if(typeof selectionEditBuffer === "undefined" || typeof selectedIds === "undefined") return;
+      Array.from(selectionEditBuffer.keys()).forEach(k => { if(!selectedIds.has(k)) selectionEditBuffer.delete(k); });
+    }catch(e){}
+  }
+  setInterval(() => { if(!restoring){ snap(); pruneEdits(); } }, 800);
   window.addEventListener("pagehide", () => { if(!restoring) snap(); });
   document.addEventListener("visibilitychange", () => { if(document.hidden && !restoring) snap(); });
   const hasOpt = (el, v) => !!el && Array.from(el.options || []).some(o => o.value === v);
