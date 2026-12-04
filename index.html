@@ -1099,7 +1099,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 <input id="editC" placeholder="Option C"/><input id="editD" placeholder="Option D"/>
 </div>
 <label>Correct Answer</label>
-<select id="editAns"><option value="">Correct Answer নির্বাচন করুন</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+<select id="editAns"><option value="">— সঠিক উত্তর নেই (ফাঁকা) —</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
 <div class="modalActions">
 <button onclick="saveEdit()">✓ সংশোধন Save</button>
 <button class="danger" onclick="deleteEditedMCQ()">🗑️ MCQ একেবারে Delete</button>
@@ -1358,6 +1358,8 @@ function texNormalize(src){
 
 function renderMathHTML(value){
   let src=texNormalize(String(value??''));
+  // V27: \{ \} \% \& \$ \# — ব্যাকস্ল্যাশ ছাড়া সাধারণ চিহ্ন হিসেবে দেখানো (সেট লেখায় { } ঠিক থাকে)
+  src=src.replace(/\\\{/g,'\uE0F0').replace(/\\\}/g,'\uE0F1').replace(/\\([%&$#])/g,'$1');
   // Normalize the actual OCR/PDF separator: SOH + "BR" + SOH (\x01BR\x01).
   // Also support escaped spellings that older imports may have stored literally.
   src=src.replace(/\\u000[0-9a-f]\s*br\s*\\u000[0-9a-f]/giu,'\n');
@@ -1383,7 +1385,7 @@ function renderMathHTML(value){
 
   // Render each line independently. This prevents the math renderer from
   // escaping or collapsing the control-character marker before BR conversion.
-  return src.split(/\n+/).map(line=>renderMathHTMLCore(line)).join('<br>').replace(/∥/g,'<span class="math-par">∥</span>').replace(/[\uE100-\uE1FF]/g,c=>'<span class="math-dot">'+(DOT_CHARS[c.charCodeAt(0)-0xE100]||'')+'</span>');
+  return src.split(/\n+/).map(line=>renderMathHTMLCore(line)).join('<br>').replace(/∥/g,'<span class="math-par">∥</span>').replace(/[\uE100-\uE1FF]/g,c=>'<span class="math-dot">'+(DOT_CHARS[c.charCodeAt(0)-0xE100]||'')+'</span>').replace(/\uE0F0/g,'{').replace(/\uE0F1/g,'}');
 }
 // V164: পৌনঃপুনিক চিহ্ন — \dot{3}, \dot3, \dot{36} (প্রথম ও শেষ অঙ্কের উপর বিন্দু), \dot{x}
 const DOT_CHARS='0123456789০১২৩৪৫৬৭৮৯abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -4159,7 +4161,7 @@ function renderBulkPasteReview(){
        <label style="display:block;font-weight:700;margin-bottom:4px">Question</label>
        <textarea rows="3" oninput="bulkDetectedDrafts[${d.i}].q=this.value;document.getElementById('bulkQPrev-${d.i}').innerHTML=renderMathHTML(this.value)">${esc(d.q||"")}</textarea>
        <div class="math-preview q-preview"><div class="preview-label">Preview</div><div id="bulkQPrev-${d.i}">${renderMathHTML(d.q||"")}</div></div>
-       ${d.type==="mcq"?`<div style="margin-top:8px">${[0,1,2,3].map(k=>{const o=(d.opts||[])[k]||"";return `<div style="margin:8px 0"><label style="display:block;font-weight:700;margin-bottom:3px">Option ${String.fromCharCode(65+k)}</label><input type="text" value="${esc(o)}" style="width:100%" oninput="bulkDetectedDrafts[${d.i}].opts[${k}]=this.value;document.getElementById('bulkOptPrev-${d.i}-${k}').innerHTML=renderMathHTML(this.value)"><div class="math-preview" style="margin-top:3px"><span id="bulkOptPrev-${d.i}-${k}">${renderMathHTML(o)}</span></div></div>`;}).join("")}<label style="display:block;font-weight:700;margin:8px 0 3px">সঠিক উত্তর</label><select style="width:100%" onchange="bulkDetectedDrafts[${d.i}].ans=this.value">${["A","B","C","D"].map(x=>`<option value="${x}" ${String(d.ans||"").trim().toUpperCase()===x?"selected":""}>${x}</option>`).join("")}</select></div>`:""}
+       ${d.type==="mcq"?`<div style="margin-top:8px">${[0,1,2,3].map(k=>{const o=(d.opts||[])[k]||"";return `<div style="margin:8px 0"><label style="display:block;font-weight:700;margin-bottom:3px">Option ${String.fromCharCode(65+k)}</label><input type="text" value="${esc(o)}" style="width:100%" oninput="bulkDetectedDrafts[${d.i}].opts[${k}]=this.value;document.getElementById('bulkOptPrev-${d.i}-${k}').innerHTML=renderMathHTML(this.value)"><div class="math-preview" style="margin-top:3px"><span id="bulkOptPrev-${d.i}-${k}">${renderMathHTML(o)}</span></div></div>`;}).join("")}<label style="display:block;font-weight:700;margin:8px 0 3px">সঠিক উত্তর</label><select style="width:100%" onchange="bulkDetectedDrafts[${d.i}].ans=this.value"><option value="" ${String(d.ans||"").trim()?"":"selected"}>— সঠিক উত্তর নেই (ফাঁকা) —</option>${["A","B","C","D"].map(x=>`<option value="${x}" ${String(d.ans||"").trim().toUpperCase()===x?"selected":""}>${x}</option>`).join("")}</select></div>`:""}
         ${(d.type==="sq"||d.type==="understanding")?`<div style="margin-top:8px"><label style="display:block;font-weight:700;margin-bottom:4px">উত্তর (প্রশ্ন থেকে আলাদা)</label><textarea rows="3" placeholder="উত্তর থাকলে এখানে আসবে" oninput="bulkDetectedDrafts[${d.i}].ansText=this.value;document.getElementById('bulkAnsPrev-${d.i}').innerHTML=renderAnswerHTMLV14(this.value)">${esc(d.ansText||"")}</textarea><div class="math-preview" style="margin-top:3px"><div class="preview-label">উত্তর Preview</div><div id="bulkAnsPrev-${d.i}">${renderAnswerHTMLV14(d.ansText||"")}</div></div></div>`:""}
       </div>`;
   return `<div id="bulkPasteCard-${d.i}" class="selectedQ ocrItem ${isChecked?'':'ocrOff'} ${(isChecked&&__bulkDraftIncomplete(d))?'ocrBad':''}" style="margin-bottom:12px">
@@ -5579,7 +5581,7 @@ function saveEdit(){
   const q=document.getElementById("editQ").value.trim();
   const opts=["editA","editB","editC","editD"].map(id=>document.getElementById(id).value.trim());
   const ans=document.getElementById("editAns").value;
-  if(!q||opts.some(v=>!v)||!ans){alert("Question, 4 options এবং correct answer পূরণ করুন।");return;}
+  if(!q||opts.some(v=>!v)){alert("Question ও ৪টি option পূরণ করুন। (সঠিক উত্তর ফাঁকা রাখা যাবে।)");return;}
   if(editReturnToSelection){
     selectionEditBuffer.set(id,{stimulus,q,opts,ans,image:editQuestionImage||"",edited:true});
     editReturnToSelection=false; closeEdit(); renderSelection();
