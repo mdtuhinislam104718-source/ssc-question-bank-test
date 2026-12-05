@@ -4776,6 +4776,27 @@ function __optsLookLikeMcq(opts){
   if(__optsLookLikeQuestions(opts)) return false;
   return arr.length>0&&arr.every(o=>{o=__stripMarksV24(o);return o.length<=80&&!/[?？]\s*$/.test(o)&&!/(?:কর|করো|নির্ণয়\s*কর|ব্যাখ্যা\s*কর|প্রমাণ\s*কর|লিখ|দেখাও|বর্ণনা\s*কর)\s*[।.]?\s*$/u.test(o);});
 }
+/* V29: "উত্তরমালা (MCQ): ১.(গ) ২.(ক) ..." — লেখার শেষের উত্তরমালা থেকে MCQ-র সঠিক উত্তর নিজে বসানো (শুধু যেসব প্রশ্নে উত্তর ফাঁকা) */
+function applyAnswerKeyV29(raw,drafts){
+  try{
+    const txt=String(raw||""), BN="০১২৩৪৫৬৭৮৯";
+    const toNum=v=>parseInt(String(v).replace(/[০-৯]/g,d=>BN.indexOf(d)),10);
+    const L={"ক":"A","খ":"B","গ":"C","ঘ":"D","A":"A","B":"B","C":"C","D":"D","a":"A","b":"B","c":"C","d":"D"};
+    const head=/(?:উত্তর\s*(?:মালা|পত্র|সংকেত|সূত্র)|সঠিক\s*উত্তর(?:মালা)?|Answer\s*Key)\s*(?:\([^)\n]*\))?\s*[:：\-–]?/giu;
+    const map=new Map(); let m;
+    while((m=head.exec(txt))){
+      const seg=txt.slice(m.index+m[0].length,m.index+m[0].length+3000);
+      const re=/([০-৯0-9]{1,3})\s*[.\-–:)]?\s*[(\[]?\s*([কখগঘABCDabcd])\s*[)\]]?/gu;
+      let p,pos=0;
+      while((p=re.exec(seg))){
+        if(!/^[\s,;।|]*$/.test(seg.slice(pos,p.index))) break;
+        map.set(toNum(p[1]),L[p[2]]); pos=p.index+p[0].length;
+      }
+    }
+    if(!map.size) return;
+    drafts.forEach(d=>{ if(d&&d.type==="mcq"&&!String(d.ans||"").trim()&&d.num){ const a=map.get(toNum(d.num)); if(a) d.ans=a; } });
+  }catch(e){ console.warn("answer key",e); }
+}
 function saveBulkQuestionText(){
  const selectedType=activeQuestionType||"mcq";
  const raw=stripAiNotesText(fixLostNewlines(document.getElementById("bulkQuestionText")?.value||"")).replace(/[ \t]*\bPDF\s*\+\s*[0-9০-৯]+\b/giu,"");
@@ -5055,6 +5076,7 @@ function saveBulkQuestionText(){
   }
  }
  attachDetachedStimuliToDrafts(raw,drafts);
+ applyAnswerKeyV29(raw,drafts);
  bulkDetectedDrafts=drafts;
  bulkPasteActiveFilter=(selectedType==="all"||new Set(drafts.map(d=>d.type)).size>1||!drafts.some(d=>d.type===selectedType))?"all":selectedType;
  if(skippedBlocksV7&&drafts.length)setTimeout(()=>alert("⚠️ "+skippedBlocksV7+" টি অংশ (MCQ/CQ) ফরম্যাট ঠিক না থাকায় পড়া যায়নি। MCQ-তে চারটি option ও উত্তর, CQ-তে উদ্দীপক ও (ক)-(ঘ) থাকতে হবে।"),400);
@@ -14079,7 +14101,7 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v29</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v29</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v30</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v30</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 </body>
 </html>
