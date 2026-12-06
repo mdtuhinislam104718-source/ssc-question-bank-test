@@ -4388,12 +4388,18 @@ function sectionHeadingTypeV7(line){
  if(!c||c.length>100||/[?？]/.test(c)||/উত্তর\s*[:：]/u.test(c)||/[=|]/.test(c_no_paren))return null;
  c=c.replace(/^অংশ\s*[-–—:]?\s*[০-৯0-9]+\s*[:：\-–—]\s*/u,"").trim();
  c=c.replace(/^(?:[-*•▪]\s*)?(?:\(\s*[০-৯0-9]{1,2}\s*\)|[০-৯0-9]{1,2})\s*[।.)\-:：]\s*/u,"").trim();
- const core=c.replace(/\s*[:：]\s*$/u,"").trim();
- if(/^[কখগঘ]\s*[-–—]?\s*বিভাগ\b/u.test(core))return "div";
+ let core=c.replace(/\s*[:：]\s*$/u,"").trim();
+ /* V33: "গুরুত্বপূর্ণ ১০টি জ্ঞানমূলক প্রশ্ন" — শুরুর বাড়তি শব্দ ও সংখ্যা বাদ দিয়ে শিরোনাম চেনা */
+ core=core.replace(/^(?:(?:গুরুত্বপূর্ণ|সম্ভাব্য|নির্বাচিত|বাছাই(?:কৃত)?|সেরা|কিছু|কয়েকটি|বোর্ড\s*পরীক্ষার|[০-৯0-9]+\s*(?:টি|টা))\s+)+/u,"").trim();
+ if(/^[কখগঘ]\s*[-–—]?\s*বিভাগ/u.test(core)){
+  const rest=core.replace(/^[কখগঘ]\s*[-–—]?\s*বিভাগ\s*[:：\-–—]?\s*/u,"").trim();
+  if(rest){ const r=sectionHeadingTypeV7(rest); if(r&&r!=="div"&&r!=="guide") return r; }
+  return "div";
+ }
  const m=core.match(/^([কখ])\s*[-–—]?\s*নম্বর(?:\s*\([^)]*\))?$/u);
  if(m)return m[1]==="ক"?"sq":"understanding";
- if(/^জ্ঞানমূলক\s*প্রশ্ন(?:\s*(?:সমূহ|গুলো|গুলি|মালা|ব্যাংক))?(?:\s*\([^)]*\))?$/u.test(core))return "sq";
- if(/^অনুধাবনমূলক\s*প্রশ্ন(?:\s*(?:সমূহ|গুলো|গুলি|মালা|ব্যাংক))?(?:\s*\([^)]*\))?$/u.test(core))return "understanding";
+ if(/^জ্ঞানমূলক(?:\s*প্রশ্ন)?(?:\s*(?:সমূহ|গুলো|গুলি|মালা|ব্যাংক))?(?:\s*\([^)]*\))?$/u.test(core))return "sq";
+ if(/^অনুধাবনমূলক(?:\s*প্রশ্ন)?(?:\s*(?:সমূহ|গুলো|গুলি|মালা|ব্যাংক))?(?:\s*\([^)]*\))?$/u.test(core))return "understanding";
  if(/^(?:বহুনির্বাচনি|বহুনির্বাচনী)(?:\s*প্রশ্ন)?(?:\s*\([^)]*\))?$/u.test(core)||/^(?:বহুনির্বাচনি|বহুনির্বাচনী)[^()]{0,40}(?:\([^)]*\))?$/u.test(core)||/^MCQ$/i.test(core))return "mcq";
  if(/(?:বহুনির্বাচনি|বহুনির্বাচনী|নৈর্ব্যক্তিক)\s*(?:অভীক্ষা|প্রশ্ন|পর্ব|অংশ)/u.test(core))return "mcq";
  if(/সৃজনশীল\s*(?:প্রশ্ন|অভীক্ষা|অংশ|পর্ব)/u.test(core)||/^রচনামূলক(?:\s*\([^)]*\))?$/u.test(core))return "cq";
@@ -14130,7 +14136,7 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v32</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v32</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v33</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v33</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 </body>
 </html>
