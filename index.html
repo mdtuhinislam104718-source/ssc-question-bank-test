@@ -5894,7 +5894,7 @@ function parseOCRMcqs(text){
     return s;
   };
   const rawLines=text.split(/\n+/).map(cleanLine).filter(Boolean);
-  const labelRe=/^\s*[\(\[\{]?\s*([AaBbCcDdকখগঘ])\s*[\)\]\}\.\-:]?\s+(.*)$/;
+  const labelRe=/^\s*[\(\[\{]?\s*([AaBbCcDdকখগঘ])\s*(?:[\)\]\}।]\s*|[.:](?![A-Za-z])\s*|\-?\s+)(.*)$/;   // V34: "ক.একটি" / "ক।" (space ছাড়া বা দাঁড়ি) option-ও ধরবে
   const labelMap={a:0,b:1,c:2,d:3,ক:0,খ:1,গ:2,ঘ:3};
   const qStart=/^\s*(?:প্রশ্ন\s*)?(\d{1,3}|[০-৯]{1,3})\s*(?:[\)\]:\u0964]|[.\-](?![০-৯0-9\\]))\s*(.*)$/;
   const optionShape=/^[\{\(\[][^\}\)\]]{1,90}[\}\)\]]$/;
@@ -14136,7 +14136,7 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v33</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v33</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v34</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v34</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 </body>
 </html>
