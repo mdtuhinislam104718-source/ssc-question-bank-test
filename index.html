@@ -4850,8 +4850,13 @@ function saveBulkQuestionText(){
  let skippedBlocksV7=0; const skippedListV7=[], skippedHdrV7=[]; /* V35: পড়া যায়নি এমন অংশ দেখানোর জন্য */
  let activeSectionExams=[], activeSectionYears=[], activeSectionBoards=[]; let blockMetaV24=null;
  let curTopicV7="", pendingTopicV7="";
+ let carryStimV35=null; /* V35: আগের ব্লকের শেষে থাকা "(১১২ ও ১১৩) নং প্রশ্নের উত্তর দাও: ..." উদ্দীপক পরের প্রশ্নে বসানোর জন্য */
+ const _bnV35=x=>parseInt(String(x||"").replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d)),10);
  const pushDraft=item=>{
   let enriched={...item};
+  if(enriched.type==="mcq"&&carryStimV35){const _c=carryStimV35,_n=_bnV35(enriched.num);
+   if(_c.nums){ if(_c.nums.has(_n)){ if(!String(enriched.stimulus||"").trim()) enriched.stimulus=_c.text; } else if(_n>_c.max) carryStimV35=null; }
+   else { if(!String(enriched.stimulus||"").trim()) enriched.stimulus=_c.text; carryStimV35=null; } }
   enriched.detectedSchools=[...new Set([...(Array.isArray(enriched.detectedSchools)?enriched.detectedSchools:[]),...blockSchoolsV22])];
    {const _b=blockMetaV24||{}, A=v=>Array.isArray(v)?v:[];
     enriched.detectedSchools=[...new Set([...enriched.detectedSchools,...A(_b.schools)])];
@@ -4948,6 +4953,17 @@ function saveBulkQuestionText(){
     }
    }
   }
+  // V35: এই ব্লকের শেষে পরের প্রশ্নগুলোর উদ্দীপক থাকলে (MCQ-এর উত্তরের পরে) আলাদা করে পরের প্রশ্নে পাঠাও
+  { const _hasAnsBefore=rawLines.some(x=>/^\s*(?:উত্তর|সঠিক\s*উত্তর)\s*[:：]/u.test(x));
+    const _si=rawLines.findIndex((ln,idx)=>idx>=3&&idx>=Math.max(1,rawLines.length-6)&&/প্রশ্নের\s*উত্তর\s*দাও/u.test(ln)&&/[০-৯0-9]/.test(ln.split(/প্রশ্নের\s*উত্তর\s*দাও/u)[0]));
+    if(_hasAnsBefore&&_si>=3){
+      const _pre=rawLines[_si].split(/প্রশ্নের\s*উত্তর\s*দাও/u)[0];
+      const _ns=(_pre.match(/[০-৯0-9]{1,3}/g)||[]).map(_bnV35).filter(n=>n>0);
+      let _set=null,_max=0;
+      if(_ns.length){ _set=new Set(); if(/[–—-]|থেকে|হতে/u.test(_pre)&&_ns.length>=2){ for(let k=Math.min(_ns[0],_ns[1]);k<=Math.max(_ns[0],_ns[1]);k++)_set.add(k); } else _ns.forEach(k=>_set.add(k)); _max=Math.max(..._set); }
+      carryStimV35={text:rawLines.slice(_si).join("\n").trim(),nums:_set,max:_max};
+      rawLines.length=_si;
+    } }
   // Check if the first line of this block is a Board+Year heading (e.g. "১. ঢাকা বোর্ড ২০২৩ (সম্পূর্ণ সৃজনশীল প্রশ্ন)")
   let _hdrNumV24="";
    { const _h24=extractHeaderMetaV24(rawLines[0]||""); // V24: "প্রশ্ন ২২ ▶ স্কুল/বোর্ড/সাল" — প্রশ্নের লেখায় না রেখে metadata-তে নাও
@@ -14173,7 +14189,7 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v35</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v35</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v36</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v36</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 </body>
 </html>
