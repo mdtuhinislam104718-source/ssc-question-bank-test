@@ -4129,6 +4129,15 @@ function __cleanOneBulkDraft(d){
   d.__citeDone=true;
 }
 function cleanBulkDraftCitations(){ (Array.isArray(bulkDetectedDrafts)?bulkDetectedDrafts:[]).forEach(__cleanOneBulkDraft); }
+function bulkSkippedPanelHTML(){
+ const arr=Array.isArray(window.bulkSkippedBlocksV7)?window.bulkSkippedBlocksV7:[];
+ if(!arr.length) return '';
+ const items=arr.map(b=>{
+  const t=String(b.text||'').trim(), first=t.split('\n')[0].slice(0,70);
+  return `<details style="margin:6px 0;border-top:1px dashed #f0b4b4;padding-top:6px"><summary style="cursor:pointer;font-weight:700">${esc(first||('প্রশ্ন '+(b.num||'')))}</summary><pre style="white-space:pre-wrap;word-break:break-word;margin:6px 0;font:inherit;background:#fff;border:1px solid #f0b4b4;border-radius:8px;padding:8px">${esc(t)}</pre></details>`;
+ }).join('');
+ return `<div class="ocrTopicPanel" style="border-color:#e0a0a0;background:#fff5f5"><details open><summary style="cursor:pointer;font-weight:700;color:#b42318">⚠️ ${arr.length} টি অংশ পড়া যায়নি (চারটি option/উত্তর পাওয়া যায়নি) — চাপলে পুরো লেখা দেখা যাবে</summary><div class="small" style="margin:6px 0">এগুলো নিচের ${bulkDetectedDrafts.length} টি প্রশ্নের মধ্যে নেই। দেখে ঠিক করে আবার paste করুন, না লাগলে বাদ দিন।</div>${items}</details></div>`;
+}
 function renderBulkPasteReview(){
  const modal=document.getElementById("bulkPasteReviewModal"); if(!modal)return;
  try{ cleanBulkDraftCitations(); }catch(e){}
@@ -4183,6 +4192,7 @@ function renderBulkPasteReview(){
   <div class="small">নিচের প্রশ্নগুলো দেখুন। ভুল থাকলে এখানেই edit বা বাদ দিন। যেটা রাখতে চান না, সেটার checkbox খুলে দিন।</div>
   <div id="bulkPasteCountBar" class="ocrCountBar"></div>
   ${showFilterSelect?`<select id="bulkPasteReviewFilter" onchange="bulkPasteActiveFilter=this.value;renderBulkPasteReview()" style="width:100%;margin:8px 0">${tabs}</select>`:''}
+  ${bulkSkippedPanelHTML()}
   ${bulkIncompletePanelHTML()}
    ${bulkPasteMetaPanelsHTML(visible)}
   <div>${list}</div>
@@ -4811,7 +4821,7 @@ function saveBulkQuestionText(){
  const blocks=typedBlocks.map(x=>x.block);
  if(!blocks.length){alert("প্রশ্নের text paste করুন।");return;}
  const drafts=[];
- let skippedBlocksV7=0;
+ let skippedBlocksV7=0; const skippedListV7=[]; /* V35: পড়া যায়নি এমন অংশ দেখানোর জন্য */
  let activeSectionExams=[], activeSectionYears=[], activeSectionBoards=[]; let blockMetaV24=null;
  let curTopicV7="", pendingTopicV7="";
  const pushDraft=item=>{
@@ -4956,10 +4966,10 @@ function saveBulkQuestionText(){
      const _mp=parsed.find(d=>d&&String(d.q||"").trim()&&Array.isArray(d.opts)&&(()=>{const n=d.opts.filter(x=>String(x||"").trim()).length;return n>=2&&n<4&&__optsLookLikeMcq(d.opts);})());
      if(_mp){pushDraft({type:"mcq",num:String(_mp.num||_origQNum||""),q:String(_mp.q).trim(),opts:[0,1,2,3].map(k=>String((_mp.opts||[])[k]||"").trim()),ans:String(_mp.ans||"").trim(),stimulus:String(_mp.stimulus||"")});continue;}
    }
-   if(!m&&!mLoose&&secHint==="mcq"&&!writtenTabV7&&/[(（]\s*[কখগঘABCD]\s*[)）]/u.test(block)){skippedBlocksV7++;continue;}
+   if(!m&&!mLoose&&secHint==="mcq"&&!writtenTabV7&&/[(（]\s*[কখগঘABCD]\s*[)）]/u.test(block)){skippedBlocksV7++;if(_hasMkV174||/\n/.test(String(block).trim()))skippedListV7.push({num:_origQNum,text:block});continue;}
    if(_mcqOkV26&&(m||mLoose)){const mm=m||mLoose;pushDraft({type:"mcq",num:String(mm.num||_origQNum||""),q:String(mm.q).trim(),opts:mm.opts.slice(0,4).map(x=>String(x||"").trim()),ans:String(mm.ans||"").trim(),stimulus:String(mm.stimulus||"")});continue;}
 
-  if(effType==="mcq"){skippedBlocksV7++;continue;}
+  if(effType==="mcq"){skippedBlocksV7++;if(_hasMkV174||/\n/.test(String(block).trim()))skippedListV7.push({num:_origQNum,text:block});continue;}
   // CQ source text is often copied without the literal word "উদ্দীপক:";
   // textbook/PDF layouts use bullets such as "* ক." or plain "ক)".
   // Four distinct Bengali sub-question labels plus a preceding stimulus/body
@@ -5020,7 +5030,7 @@ function saveBulkQuestionText(){
   // V173: শুধু শিরোনাম/বিভাগ-নামের ব্লক কখনো প্রশ্ন নয়
   {const _tl=block.split("\n").map(x=>x.replace(/^[^\p{L}\p{N}]+/u,"").trim()).filter(Boolean);
    if(_tl.length&&_tl.length<=3&&!/[?？]/.test(block)&&_tl.every(x=>x.length<=100&&(/^(?:অধ্যায়\s*[০-৯0-9]+|অনুশীলন\s*\(|পাঠ্যবইয়ের\s*অনুশীলনীর|বহুনির্বাচনি\s*প্রশ্ন)/u.test(x)||!!bulkTopicHeadingV7(x)))){continue;}}
-  if(secHint==="cq"&&!writtenTabV7){skippedBlocksV7++;continue;}
+  if(secHint==="cq"&&!writtenTabV7){skippedBlocksV7++;if(_hasMkV174||/\n/.test(String(block).trim()))skippedListV7.push({num:_origQNum,text:block});continue;}
    // SQ and অনুধাবনমূলক can appear together in one copied chapter list.
   // Use the per-question sub-heading (জ্ঞানমূলক/অনুধাবনমূলক) rather than
   // assigning every plain block the currently selected tab's type.
@@ -5086,7 +5096,7 @@ function saveBulkQuestionText(){
  applyAnswerKeyV29(raw,drafts);
  bulkDetectedDrafts=drafts;
  bulkPasteActiveFilter=(selectedType==="all"||new Set(drafts.map(d=>d.type)).size>1||!drafts.some(d=>d.type===selectedType))?"all":selectedType;
- if(skippedBlocksV7&&drafts.length)setTimeout(()=>alert("⚠️ "+skippedBlocksV7+" টি অংশ (MCQ/CQ) ফরম্যাট ঠিক না থাকায় পড়া যায়নি। MCQ-তে চারটি option ও উত্তর, CQ-তে উদ্দীপক ও (ক)-(ঘ) থাকতে হবে।"),400);
+ window.bulkSkippedBlocksV7=skippedListV7; /* V35: alert-এর বদলে Recheck-এর ভেতরে তালিকা দেখানো হয় */
  if(!drafts.length){alert("প্রশ্ন শনাক্ত হয়নি। CQ-এর জন্য উদ্দীপক ও (ক)-(ঘ), MCQ-এর জন্য চারটি option ও উত্তর দিন।");return;}
  closeBulkPasteReview();const modal=document.createElement("div");modal.id="bulkPasteReviewModal";modal.className="modal";modal.style.zIndex="10050";document.body.appendChild(modal);renderBulkPasteReview();
 }
@@ -14137,7 +14147,7 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v34</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v34</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v35</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v35</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 </body>
 </html>
