@@ -4131,12 +4131,38 @@ function __cleanOneBulkDraft(d){
 function cleanBulkDraftCitations(){ (Array.isArray(bulkDetectedDrafts)?bulkDetectedDrafts:[]).forEach(__cleanOneBulkDraft); }
 function bulkSkippedPanelHTML(){
  const arr=Array.isArray(window.bulkSkippedBlocksV7)?window.bulkSkippedBlocksV7:[];
- if(!arr.length) return '';
- const items=arr.map(b=>{
-  const t=String(b.text||'').trim(), first=t.split('\n')[0].slice(0,70);
-  return `<details style="margin:6px 0;border-top:1px dashed #f0b4b4;padding-top:6px"><summary style="cursor:pointer;font-weight:700">${esc(first||('প্রশ্ন '+(b.num||'')))}</summary><pre style="white-space:pre-wrap;word-break:break-word;margin:6px 0;font:inherit;background:#fff;border:1px solid #f0b4b4;border-radius:8px;padding:8px">${esc(t)}</pre></details>`;
- }).join('');
- return `<div class="ocrTopicPanel" style="border-color:#e0a0a0;background:#fff5f5"><details open><summary style="cursor:pointer;font-weight:700;color:#b42318">⚠️ ${arr.length} টি অংশ পড়া যায়নি (চারটি option/উত্তর পাওয়া যায়নি) — চাপলে পুরো লেখা দেখা যাবে</summary><div class="small" style="margin:6px 0">এগুলো নিচের ${bulkDetectedDrafts.length} টি প্রশ্নের মধ্যে নেই। দেখে ঠিক করে আবার paste করুন, না লাগলে বাদ দিন।</div>${items}</details></div>`;
+ const hdr=Array.isArray(window.bulkSkippedHdrV7)?window.bulkSkippedHdrV7:[];
+ let html='';
+ if(arr.length){
+  const items=arr.map((b,k)=>{
+   const t=String(b.text||'').trim(), first=t.split('\n')[0].slice(0,70);
+   return `<details style="margin:8px 0;border-top:1px dashed #f0b4b4;padding-top:6px"><summary style="cursor:pointer;font-weight:700">${esc(first||('প্রশ্ন '+(b.num||'')))}</summary><pre style="white-space:pre-wrap;word-break:break-word;margin:6px 0;font:inherit;background:#fff;border:1px solid #f0b4b4;border-radius:8px;padding:8px">${esc(t)}</pre><div style="display:flex;gap:8px"><button type="button" class="light" style="width:auto;margin:0;padding:6px 10px" onclick="bulkSkippedAddV7(${k})">✏️ Edit করে যোগ করুন</button><button type="button" class="danger" style="width:auto;margin:0;padding:6px 10px" onclick="bulkSkippedDropV7(${k})">🗑️ বাদ</button></div></details>`;
+  }).join('');
+  html+=`<div class="ocrTopicPanel" style="border-color:#e0a0a0;background:#fff5f5"><details open><summary style="cursor:pointer;font-weight:700;color:#b42318">⚠️ ${arr.length} টি প্রশ্ন-মতো অংশ পড়া যায়নি (চারটি option বা ফরম্যাট পাওয়া যায়নি)</summary><div class="small" style="margin:6px 0">নিচের প্রশ্ন গুলোর লেখা দেখে সিদ্ধান্ত নিন: "Edit করে যোগ করুন" চাপলে option/উত্তর নিজে বসিয়ে যোগ করতে পারবেন, নয়তো "বাদ" দিন।</div>${items}</details></div>`;
+ }
+ if(hdr.length){
+  const hi=hdr.map(b=>`<div style="padding:3px 0;border-top:1px dashed #ddd">${esc(String(b.text||'').trim().slice(0,100))}</div>`).join('');
+  html+=`<div class="ocrTopicPanel" style="background:#f7f7f7"><details><summary style="cursor:pointer;font-weight:700;color:#555">ℹ️ ${hdr.length} টি শিরোনাম/অপ্রয়োজনীয় লাইন প্রশ্ন নয় বলে বাদ গেছে (চাপলে দেখুন)</summary><div class="small" style="margin:6px 0">এগুলো একলাইনের শিরোনাম, প্রশ্ন নয়।</div>${hi}</details></div>`;
+ }
+ return html;
+}
+function bulkSkippedDropV7(k){ try{ window.bulkSkippedBlocksV7.splice(k,1); renderBulkPasteReview(); }catch(e){} }
+function bulkSkippedAddV7(k){
+ try{
+  const b=window.bulkSkippedBlocksV7[k]; if(!b) return;
+  const opts=['','','',''], qL=[]; let ans='';
+  String(b.text||'').split('\n').map(x=>x.trim()).filter(Boolean).forEach(l=>{
+   const am=l.match(/^(?:উত্তর|সঠিক\s*উত্তর|Ans(?:wer)?)\s*[:：\-]?\s*[\(\[]?\s*([কখগঘABCDabcd])/iu);
+   if(am){ const c=am[1]; const ix='কখগঘ'.indexOf(c); ans=ix>=0?'ABCD'[ix]:c.toUpperCase(); return; }
+   const m=l.match(/^[\(\[]?\s*([কখগঘAaBbCcDd])\s*(?:[\)\]।]\s*|[.:]\s*)(.*)$/u);
+   if(m){ const c=m[1]; let ix='কখগঘ'.indexOf(c); if(ix<0) ix='abcd'.indexOf(c.toLowerCase()); if(ix>=0 && !opts[ix]){ opts[ix]=m[2].trim(); return; } }
+   qL.push(l);
+  });
+  const q=qL.join('\n').replace(/^\s*(?:প্রশ্ন\s*)?[০-৯0-9]{1,3}\s*[.।)\-:：]\s*/u,'').trim();
+  bulkDetectedDrafts.push({type:'mcq',num:String(b.num||''),q,opts,ans,stimulus:'',keep:true});
+  window.bulkSkippedBlocksV7.splice(k,1);
+  renderBulkPasteReview();
+ }catch(e){ console.warn('bulkSkippedAddV7',e); }
 }
 function renderBulkPasteReview(){
  const modal=document.getElementById("bulkPasteReviewModal"); if(!modal)return;
@@ -4821,7 +4847,7 @@ function saveBulkQuestionText(){
  const blocks=typedBlocks.map(x=>x.block);
  if(!blocks.length){alert("প্রশ্নের text paste করুন।");return;}
  const drafts=[];
- let skippedBlocksV7=0; const skippedListV7=[]; /* V35: পড়া যায়নি এমন অংশ দেখানোর জন্য */
+ let skippedBlocksV7=0; const skippedListV7=[], skippedHdrV7=[]; /* V35: পড়া যায়নি এমন অংশ দেখানোর জন্য */
  let activeSectionExams=[], activeSectionYears=[], activeSectionBoards=[]; let blockMetaV24=null;
  let curTopicV7="", pendingTopicV7="";
  const pushDraft=item=>{
@@ -4966,10 +4992,10 @@ function saveBulkQuestionText(){
      const _mp=parsed.find(d=>d&&String(d.q||"").trim()&&Array.isArray(d.opts)&&(()=>{const n=d.opts.filter(x=>String(x||"").trim()).length;return n>=2&&n<4&&__optsLookLikeMcq(d.opts);})());
      if(_mp){pushDraft({type:"mcq",num:String(_mp.num||_origQNum||""),q:String(_mp.q).trim(),opts:[0,1,2,3].map(k=>String((_mp.opts||[])[k]||"").trim()),ans:String(_mp.ans||"").trim(),stimulus:String(_mp.stimulus||"")});continue;}
    }
-   if(!m&&!mLoose&&secHint==="mcq"&&!writtenTabV7&&/[(（]\s*[কখগঘABCD]\s*[)）]/u.test(block)){skippedBlocksV7++;if(_hasMkV174||/\n/.test(String(block).trim()))skippedListV7.push({num:_origQNum,text:block});continue;}
+   if(!m&&!mLoose&&secHint==="mcq"&&!writtenTabV7&&/[(（]\s*[কখগঘABCD]\s*[)）]/u.test(block)){skippedBlocksV7++;(_hasMkV174||/\n/.test(String(block).trim())?skippedListV7:skippedHdrV7).push({num:_origQNum,text:block});continue;}
    if(_mcqOkV26&&(m||mLoose)){const mm=m||mLoose;pushDraft({type:"mcq",num:String(mm.num||_origQNum||""),q:String(mm.q).trim(),opts:mm.opts.slice(0,4).map(x=>String(x||"").trim()),ans:String(mm.ans||"").trim(),stimulus:String(mm.stimulus||"")});continue;}
 
-  if(effType==="mcq"){skippedBlocksV7++;if(_hasMkV174||/\n/.test(String(block).trim()))skippedListV7.push({num:_origQNum,text:block});continue;}
+  if(effType==="mcq"){skippedBlocksV7++;(_hasMkV174||/\n/.test(String(block).trim())?skippedListV7:skippedHdrV7).push({num:_origQNum,text:block});continue;}
   // CQ source text is often copied without the literal word "উদ্দীপক:";
   // textbook/PDF layouts use bullets such as "* ক." or plain "ক)".
   // Four distinct Bengali sub-question labels plus a preceding stimulus/body
@@ -5030,7 +5056,7 @@ function saveBulkQuestionText(){
   // V173: শুধু শিরোনাম/বিভাগ-নামের ব্লক কখনো প্রশ্ন নয়
   {const _tl=block.split("\n").map(x=>x.replace(/^[^\p{L}\p{N}]+/u,"").trim()).filter(Boolean);
    if(_tl.length&&_tl.length<=3&&!/[?？]/.test(block)&&_tl.every(x=>x.length<=100&&(/^(?:অধ্যায়\s*[০-৯0-9]+|অনুশীলন\s*\(|পাঠ্যবইয়ের\s*অনুশীলনীর|বহুনির্বাচনি\s*প্রশ্ন)/u.test(x)||!!bulkTopicHeadingV7(x)))){continue;}}
-  if(secHint==="cq"&&!writtenTabV7){skippedBlocksV7++;if(_hasMkV174||/\n/.test(String(block).trim()))skippedListV7.push({num:_origQNum,text:block});continue;}
+  if(secHint==="cq"&&!writtenTabV7){skippedBlocksV7++;(_hasMkV174||/\n/.test(String(block).trim())?skippedListV7:skippedHdrV7).push({num:_origQNum,text:block});continue;}
    // SQ and অনুধাবনমূলক can appear together in one copied chapter list.
   // Use the per-question sub-heading (জ্ঞানমূলক/অনুধাবনমূলক) rather than
   // assigning every plain block the currently selected tab's type.
@@ -5096,7 +5122,7 @@ function saveBulkQuestionText(){
  applyAnswerKeyV29(raw,drafts);
  bulkDetectedDrafts=drafts;
  bulkPasteActiveFilter=(selectedType==="all"||new Set(drafts.map(d=>d.type)).size>1||!drafts.some(d=>d.type===selectedType))?"all":selectedType;
- window.bulkSkippedBlocksV7=skippedListV7; /* V35: alert-এর বদলে Recheck-এর ভেতরে তালিকা দেখানো হয় */
+ window.bulkSkippedBlocksV7=skippedListV7; window.bulkSkippedHdrV7=skippedHdrV7; /* V35: alert-এর বদলে Recheck-এর ভেতরে তালিকা দেখানো হয় */
  if(!drafts.length){alert("প্রশ্ন শনাক্ত হয়নি। CQ-এর জন্য উদ্দীপক ও (ক)-(ঘ), MCQ-এর জন্য চারটি option ও উত্তর দিন।");return;}
  closeBulkPasteReview();const modal=document.createElement("div");modal.id="bulkPasteReviewModal";modal.className="modal";modal.style.zIndex="10050";document.body.appendChild(modal);renderBulkPasteReview();
 }
