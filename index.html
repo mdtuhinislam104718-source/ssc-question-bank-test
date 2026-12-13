@@ -3019,7 +3019,22 @@ function pruneUnusedTopics(){
     saveTopicOrder();
   }
 }
-function createStandaloneTopic(){const raw=prompt('নতুন Topic-এর নাম লিখুন। এটি শুধু Topic তালিকায় যোগ হবে; কোনো MCQ-তে যুক্ত হবে না।');if(raw===null)return;const name=normalizeTopicName(raw);if(!name){alert('Topic-এর নাম লিখুন।');return;}if(standaloneTopics.some(x=>normalizeTopicName(x).toLocaleLowerCase()===name.toLocaleLowerCase())){alert('এই Topic আগে থেকেই আছে।');return;}sessionManualTopics.add(name);standaloneTopics.push(name);localStorage.setItem('ssc_topic_catalog_v1',JSON.stringify(standaloneTopics));refreshMetaFilterOptions(chapterRowsNow());alert('✅ Topic তালিকায় যোগ হয়েছে। এটি কোনো MCQ-এর সঙ্গে যুক্ত হয়নি।');}
+/* V41: Add/Import-এর Topic তালিকায় শুধু এই Chapter-এর Topic দেখাতে — কোন Chapter-এ কোন (এখনো প্রশ্নহীন) Topic যোগ হয়েছে তার তালিকা */
+function chapterTopicKey(){ return String(typeof currentSubject!=='undefined'?currentSubject:'')+'||'+String(typeof currentChapter!=='undefined'?currentChapter:''); }
+function chapterTopicMap(){ try{ const o=JSON.parse(localStorage.getItem('ssc_chapter_topics_v1')||'{}'); return (o&&typeof o==='object'&&!Array.isArray(o))?o:{}; }catch(e){ return {}; } }
+function chapterExtraTopics(){
+  const a=chapterTopicMap()[chapterTopicKey()]; if(!Array.isArray(a)) return [];
+  const cat=new Set((standaloneTopics||[]).map(x=>normalizeTopicName(x).toLocaleLowerCase()));
+  return a.filter(t=>cat.has(normalizeTopicName(t).toLocaleLowerCase()));   // Topic মুছে গেলে এখানেও বাদ
+}
+function registerChapterTopic(name){
+  try{
+    if(!name||typeof currentSubject==='undefined'||typeof currentChapter==='undefined'||!currentSubject||!currentChapter) return;
+    const m=chapterTopicMap(), k=chapterTopicKey(), a=Array.isArray(m[k])?m[k]:[], lc=normalizeTopicName(name).toLocaleLowerCase();
+    if(!a.some(x=>normalizeTopicName(x).toLocaleLowerCase()===lc)){ a.push(name); m[k]=a; localStorage.setItem('ssc_chapter_topics_v1',JSON.stringify(m)); }
+  }catch(e){}
+}
+function createStandaloneTopic(){const raw=prompt('নতুন Topic-এর নাম লিখুন। এটি শুধু Topic তালিকায় যোগ হবে; কোনো MCQ-তে যুক্ত হবে না।');if(raw===null)return;const name=normalizeTopicName(raw);if(!name){alert('Topic-এর নাম লিখুন।');return;}const lc=name.toLocaleLowerCase();let inChapter=false;try{inChapter=chapterExtraTopics().some(x=>normalizeTopicName(x).toLocaleLowerCase()===lc)||chapterRowsNow().some(x=>(Array.isArray(x?.topics)?x.topics:[]).some(t=>normalizeTopicName(t).toLocaleLowerCase()===lc));}catch(e){}if(inChapter){alert('এই Topic এই Chapter-এ আগে থেকেই আছে।');return;}if(!standaloneTopics.some(x=>normalizeTopicName(x).toLocaleLowerCase()===lc)){sessionManualTopics.add(name);standaloneTopics.push(name);localStorage.setItem('ssc_topic_catalog_v1',JSON.stringify(standaloneTopics));}registerChapterTopic(name);refreshMetaFilterOptions(chapterRowsNow());alert('✅ Topic তালিকায় যোগ হয়েছে। এটি কোনো MCQ-এর সঙ্গে যুক্ত হয়নি।');}
 let standaloneSchools=[];try{standaloneSchools=JSON.parse(localStorage.getItem('ssc_school_catalog_v1')||'[]');if(!Array.isArray(standaloneSchools))standaloneSchools=[];}catch(e){standaloneSchools=[];}
 let standaloneYears=[];try{standaloneYears=JSON.parse(localStorage.getItem('ssc_year_catalog_v1')||'[]');if(!Array.isArray(standaloneYears))standaloneYears=[];}catch(e){standaloneYears=[];}
 let standaloneBoards=[];try{standaloneBoards=JSON.parse(localStorage.getItem('ssc_board_catalog_v1')||'[]');if(!Array.isArray(standaloneBoards))standaloneBoards=[];}catch(e){standaloneBoards=[];}
@@ -3710,7 +3725,7 @@ function renderAddMetaDropdown(id){
 }
 function populateAddMCQMetaOptions(){
  const rows=chapterRowsNow();
- const defs=[['addTopicsSelect',orderedTopics(rows,standaloneTopics)],['addSchoolSelect',[...new Set([...standaloneSchools,...rows.flatMap(x=>Array.isArray(x.schools)?x.schools:[])])].sort((a,b)=>a.localeCompare(b,'bn'))],['addBoardSelect',[...new Set([...BANGLA_BOARDS,...standaloneBoards,...rows.flatMap(x=>(x.exams||[]).map(v=>{const m=String(v).match(/ - (.+)$/);return m?m[1]:(/^\d{4}$/.test(String(v))?'':String(v));}).filter(Boolean))])].sort((a,b)=>a.localeCompare(b,'bn'))]];
+ const defs=[['addTopicsSelect',orderedTopics(rows,(currentSubject&&currentChapter)?chapterExtraTopics():standaloneTopics)],['addSchoolSelect',[...new Set([...standaloneSchools,...rows.flatMap(x=>Array.isArray(x.schools)?x.schools:[])])].sort((a,b)=>a.localeCompare(b,'bn'))],['addBoardSelect',[...new Set([...BANGLA_BOARDS,...standaloneBoards,...rows.flatMap(x=>(x.exams||[]).map(v=>{const m=String(v).match(/ - (.+)$/);return m?m[1]:(/^\d{4}$/.test(String(v))?'':String(v));}).filter(Boolean))])].sort((a,b)=>a.localeCompare(b,'bn'))]];
  defs.forEach(([id,vals])=>{const el=document.getElementById(id);if(!el)return;const old=[...el.selectedOptions].map(o=>o.value);el.innerHTML=vals.map(v=>'<option value="'+escAttr(v)+'">'+esc(v)+'</option>').join('');[...el.options].forEach(o=>o.selected=old.includes(o.value));});
  const yel=document.getElementById('addYearSelect');if(yel){const old=[...yel.selectedOptions].map(o=>o.value);const now=new Date().getFullYear();const vals=[...new Set([...Array.from({length:7},(_,i)=>String(now-i)),...standaloneYears,...rows.flatMap(x=>(x.exams||[]).map(v=>String(v).trim().match(/^(\d{4})(?:\s*[-–—].*)?$/)?.[1]).filter(Boolean))])].sort((a,b)=>Number(b)-Number(a));yel.innerHTML=vals.map(v=>'<option value="'+v+'">'+v.replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[+d])+'</option>').join('');[...yel.options].forEach(o=>o.selected=old.includes(o.value));}
  initAddMetaDropdowns();['addTopicsSelect','addYearSelect','addBoardSelect','addSchoolSelect'].forEach(renderAddMetaDropdown);
@@ -10887,6 +10902,7 @@ function applyCopiedSectionMetadata(source,drafts){
         standaloneTopics.push(topicName);
         try{localStorage.setItem('ssc_topic_catalog_v1',JSON.stringify(standaloneTopics));}catch(e){}
       }
+      try{ registerChapterTopic(topicName); }catch(e){}
       continue;
     }
     // Detect explicit Topic headings or a heading that exactly matches a Topic already used in the bank.
@@ -13838,7 +13854,18 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
     }
     return out;
   }
-  async function resolveImgs(list, imgMap){
+  /* V40: ফোনে যে ছবি আগে থেকেই আছে (একই hash) সেটা আবার Cloud থেকে আনে না; বাকি ছবি একসাথে ৮টি করে (আগে একটি একটি করে) আনে */
+  function buildLocalImgMap(){
+    const m = new Map();
+    const walk = v => {
+      if(typeof v === "string"){ if(v.length > IMG_MIN && v.startsWith("data:image")) m.set(hash53(v), v); }
+      else if(Array.isArray(v)) v.forEach(walk);
+      else if(v && typeof v === "object") for(const k in v) walk(v[k]);
+    };
+    try{ walk(mcqs); walk(deletedItems); }catch(e){ console.warn("local img map", e); }
+    return m;
+  }
+  async function resolveImgs(list, imgMap, imgCache){
     const ids = new Set();
     (function walk(v){
       if(typeof v === "string"){ if(v.startsWith("@@IMG:")) ids.add(v.slice(6)); }
@@ -13846,21 +13873,33 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
       else if(v && typeof v === "object") Object.values(v).forEach(walk);
     })(list);
     if(!ids.size) return list;
-    const data = new Map();
-    for(const id of ids){
-      const n = (imgMap && imgMap[id]) || 0; let s = "";
-      for(let p = 0; p < n; p++){ const d = await col("images").doc(id + "_" + p).get(); s += (d.exists && d.data().data) || ""; }
-      if(!n || !s) throw new Error("Cloud থেকে একটি ছবি আনা যায়নি — ফোনের কিছুই বদলানো হয়নি");
-      data.set(id, s);
-    }
+    const data = imgCache || new Map();
+    const need = [...ids].filter(id => !data.has(id));
+    let next = 0, done = 0;
+    const worker = async () => {
+      while(next < need.length){
+        const id = need[next++];
+        const n = (imgMap && imgMap[id]) || 0;
+        const parts = await Promise.all(Array.from({ length: n }, (_, p) => col("images").doc(id + "_" + p).get()));
+        let s = "";
+        for(const d of parts) s += (d.exists && d.data().data) || "";
+        if(!n || !s) throw new Error("Cloud থেকে একটি ছবি আনা যায়নি — ফোনের কিছুই বদলানো হয়নি");
+        data.set(id, s);
+        done++;
+        if(done % 5 === 0 || done === need.length){ try{ setStatus("⏳ Cloud থেকে ছবি আনা হচ্ছে (" + done + "/" + need.length + ")"); }catch(e){} }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(8, need.length) }, worker));
     const back = v => typeof v === "string" ? (v.startsWith("@@IMG:") ? data.get(v.slice(6)) : v)
       : Array.isArray(v) ? v.map(back)
       : (v && typeof v === "object") ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, back(x)])) : v;
     return back(list);
   }
   async function fetchCloud(meta){
-    const items = await resolveImgs(await readChunks("chunks"), meta.images);
-    const bin = await resolveImgs(await readChunks("bin"), meta.images);
+    const imgCache = buildLocalImgMap();
+    const [rawItems, rawBin] = await Promise.all([readChunks("chunks"), readChunks("bin")]);
+    const items = await resolveImgs(rawItems, meta.images, imgCache);
+    const bin = await resolveImgs(rawBin, meta.images, imgCache);
     return { meta, items, bin };
   }
   function collectAppState(){
@@ -14267,7 +14306,7 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v39</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v39</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v41</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v41</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 </body>
 </html>
