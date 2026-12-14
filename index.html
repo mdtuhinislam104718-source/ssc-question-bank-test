@@ -4019,13 +4019,28 @@ function bulkSetCardMeta(i,kind,val){
  else if(kind==='school'){ d.detectedSchools=[...new Set(arr)]; }
  bulkRefreshMetaUI();
 }
+/* V45: নাম ঠিক করার নিজস্ব পরিষ্কার box — browser-এর prompt()-এ ফোনে সব লেখা select হয়ে থাকত, একটা backspace-এ পুরোটা মুছে যেত। এখানে cursor শেষে থাকে, select থাকে না (চাইলে "সব মুছুন") */
 function bulkRenameMeta(kind,name){
  const label={topic:'Topic',school:'School',year:'Year',board:'Board'}[kind]||'';
- const raw=prompt(label+'-এর সঠিক নাম লিখুন (এই import-এর যে প্রশ্নগুলোতে "'+name+'" আছে সবগুলোতে বদলাবে):',name);
- if(raw===null) return;
- let nv=String(raw).trim(); if(kind==='topic'&&typeof normalizeTopicName==='function') nv=normalizeTopicName(nv);
- if(!nv){ alert('নাম ফাঁকা রাখা যাবে না। বাদ দিতে ✕ চাপুন।'); return; }
- if(nv===name) return;
+ const old=document.getElementById('bulkRenameModal'); if(old) old.remove();
+ const has=d=>{ const arr=kind==='topic'?d.detectedTopics:kind==='school'?d.detectedSchools:kind==='year'?d.detectedYears:d.detectedBoards; return (Array.isArray(arr)?arr:[]).some(v=>String(v).trim()===name)||(kind==='year'&&String(d.detectedYear||'').trim()===name)||(kind==='board'&&String(d.detectedBoard||'').trim()===name); };
+ const cnt=(bulkDetectedDrafts||[]).filter(has).length;
+ const m=document.createElement('div'); m.className='modal'; m.id='bulkRenameModal'; m.style.zIndex='10060';
+ m.innerHTML='<div class="modalBox" style="max-width:440px"><div class="modalHead"><h3>✏️ '+esc(label)+' ঠিক করুন</h3><button type="button" class="secondary" style="width:auto;margin:0;padding:8px 12px" id="bulkRenameX">✕</button></div>'
+  +'<textarea id="bulkRenameInput" rows="2" style="width:100%;font-size:16px;line-height:1.5" spellcheck="false"></textarea>'
+  +'<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0"><span class="small">'+cnt+' টি প্রশ্নে বদলাবে</span><button type="button" class="light" id="bulkRenameClear" style="width:auto;margin:0;padding:5px 10px;font-size:13px">সব মুছুন</button></div>'
+  +'<div class="modalActions"><button type="button" class="secondary" id="bulkRenameCancel">বাতিল</button><button type="button" id="bulkRenameSave">✓ Save</button></div></div>';
+ document.body.appendChild(m);
+ const inp=m.querySelector('#bulkRenameInput'); inp.value=name;
+ const close=()=>{ try{ m.remove(); }catch(e){} };
+ m.querySelector('#bulkRenameX').onclick=close; m.querySelector('#bulkRenameCancel').onclick=close;
+ m.querySelector('#bulkRenameClear').onclick=()=>{ inp.value=''; inp.focus(); };
+ m.querySelector('#bulkRenameSave').onclick=()=>{ const v=inp.value; if(!String(v).replace(/\s+/g,' ').trim()){ alert('নাম ফাঁকা রাখা যাবে না। বাদ দিতে তালিকার ✕ চাপুন।'); return; } close(); __bulkApplyRename(kind,name,v); };
+ setTimeout(()=>{ try{ inp.focus(); const L=inp.value.length; inp.setSelectionRange(L,L); }catch(e){} },60);
+}
+function __bulkApplyRename(kind,name,raw){
+ let nv=String(raw||'').replace(/\s+/g,' ').trim(); if(kind==='topic'&&typeof normalizeTopicName==='function') nv=normalizeTopicName(nv);
+ if(!nv||nv===name) return;
  const mapArr=arr=>[...new Set((Array.isArray(arr)?arr:[]).map(v=>String(v).trim()===name?nv:String(v).trim()).filter(Boolean))];
  (bulkDetectedDrafts||[]).forEach(d=>{
   if(kind==='topic') d.detectedTopics=mapArr(d.detectedTopics);
@@ -4040,7 +4055,7 @@ function bulkRenameMeta(kind,name){
  });
  const selId={topic:'bulkPasteTopicsSelect',school:'bulkPasteSchoolSelect',year:'bulkPasteYearSelect',board:'bulkPasteBoardSelect'}[kind];
  const selEl=selId?document.getElementById(selId):null;
- if(selEl&&[...selEl.options].some(o=>o.selected&&o.value===name)){ [...selEl.options].forEach(o=>{ if(o.value===name) o.selected=false; }); try{ renderBulkPasteMetaDropdown(selId); }catch(e){} alert('"'+name+'" উপরের dropdown-এ select করা ছিল, সেটা খুলে দেওয়া হলো। (প্রশ্নে-থাকা নামগুলো বদলেছে)'); }
+ if(selEl&&[...selEl.options].some(o=>o.selected&&o.value===name)){ [...selEl.options].forEach(o=>{ if(o.value===name) o.selected=false; }); try{ renderBulkPasteMetaDropdown(selId); }catch(e){} }
  bulkRefreshMetaUI();
 }
 function bulkRemoveMeta(kind,name){
@@ -4254,11 +4269,9 @@ function renderBulkPasteReview(){
   const meta=getBulkDraftEffectiveMeta(d);
   const metaBadges=[...new Set([...meta.topics,...meta.exams,...meta.schools])];
    const metaHtml=`<div id="bulkMeta-${d.i}" class="bank-source-reference" style="margin:6px 0${metaBadges.length?'':';display:none'}">${metaBadges.map(esc).join(", ")}</div>
-    <details style="margin:4px 0 8px"><summary style="cursor:pointer;font-size:13px;color:#214f82;font-weight:700">✏️ Topic / School ঠিক করুন</summary>
-     <label class="small" style="display:block;margin:6px 0 2px">Topic (একাধিক হলে কমা দিয়ে)</label>
-     <input type="text" value="${esc((Array.isArray(d.detectedTopics)?d.detectedTopics:[]).join(', '))}" style="width:100%" onchange="bulkSetCardMeta(${d.i},'topic',this.value)">
-     <label class="small" style="display:block;margin:6px 0 2px">School (একাধিক হলে কমা দিয়ে)</label>
-     <input type="text" value="${esc((Array.isArray(d.detectedSchools)?d.detectedSchools:[]).join(', '))}" style="width:100%" onchange="bulkSetCardMeta(${d.i},'school',this.value)">
+    <details style="margin:4px 0 8px"><summary style="cursor:pointer;font-size:13px;color:#214f82;font-weight:700">✏️ Topic / School</summary>
+     <input type="text" placeholder="Topic (একাধিক হলে কমা দিয়ে)" value="${esc((Array.isArray(d.detectedTopics)?d.detectedTopics:[]).join(', '))}" style="width:100%;margin-top:6px" onchange="bulkSetCardMeta(${d.i},'topic',this.value)">
+     <input type="text" placeholder="School" value="${esc((Array.isArray(d.detectedSchools)?d.detectedSchools:[]).join(', '))}" style="width:100%;margin-top:6px" onchange="bulkSetCardMeta(${d.i},'school',this.value)">
     </details>`;
   const editorHtml=d.type==="cq"
    ? `<div style="margin-top:8px">
@@ -14452,7 +14465,7 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v44</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v44</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v45</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v45</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 </body>
 </html>
