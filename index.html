@@ -4856,9 +4856,77 @@ function applyAnswerKeyV29(raw,drafts){
     drafts.forEach(d=>{ if(d&&d.type==="mcq"&&!String(d.ans||"").trim()&&d.num){ const a=map.get(toNum(d.num)); if(a) d.ans=a; } });
   }catch(e){ console.warn("answer key",e); }
 }
+/* V42: চ্যাট/Markdown থেকে copy করলে প্রশ্ন-নম্বর হারায়, option-এ "* ক)" bullet এবং উদ্দীপকে "> " blockquote চিহ্ন থাকে। এই ফাংশন সেই লেখাকে স্বাভাবিক নম্বর-যুক্ত রূপে ফিরিয়ে আনে। নম্বর আগে থেকে থাকলে (বা এমন গ্রুপ না থাকলে) লেখা একটুও বদলায় না। */
+function fixUnnumberedMcqText(raw){
+  const bn="০১২৩৪৫৬৭৮৯";
+  const toNum=s=>parseInt(String(s).replace(/[০-৯]/g,d=>bn.indexOf(d)),10);
+  const fmt=(n,beng)=>beng?String(n).replace(/[0-9]/g,d=>bn[+d]):String(n);
+  const src=String(raw||"").split("\n");
+  const quoted=[];
+  const L=src.map(line=>{
+    let t=line, q=false; const m=t.match(/^\s*>+\s?(.*)$/);
+    if(m){ q=true; t=m[1]; }
+    t=t.replace(/^(\s*)[*\-•▪]\s+(?=[\(\[]?\s*[কখগঘAaBbCcDd]\s*[\)\]\.।])/u,"$1");
+    quoted.push(q); return t;
+  });
+  const optIdx=l=>{ const m=String(l).match(/^\s*[\(\[]?\s*([কখগঘAaBbCcDd])\s*[\)\]\.।]\s*\S/u); if(!m) return -1; let k="কখগঘ".indexOf(m[1]); if(k<0) k="abcd".indexOf(m[1].toLowerCase()); return k; };
+  const numRe=/^\s*(?:\*\*)?\s*(?:প্রশ্ন\s*)?([০-৯0-9]{1,4})\s*[.।)\-:：](?![০-৯0-9])\s*\S/u;
+  const ansRe=/^\s*(?:সঠিক\s*)?(?:উত্তর|Ans(?:wer)?)\s*[:：\-–]/iu;
+  const hdrRe=/(?:নং\s*প্রশ্ন|প্রশ্ন(?:গুলো|সমূহ)?(?:র|ের)?\s*উত্তর\s*(?:দাও|দিন|লেখ|কর))|উদ্দীপক\s*[:：।]/u;
+  const headingLike=x=>/^\s*(?:অধ্যায়|টপিক|Topic|পাঠ|অনুশীলন|সাধারণ\s*বহুনির্বাচনি|বহুনির্বাচনি|বহুপদী|অভিন্ন|অ্যাপ্লিকেশন|জ্ঞানমূলক|প্রয়োগ|অনুধাবন|উচ্চতর|সমন্বিত)/u.test(x)||(typeof bulkTopicHeadingV7==="function"&&!!bulkTopicHeadingV7(x));
+  // গ্রুপ: ক,খ,গ,ঘ পরপর (মাঝে continuation লাইন চলবে)
+  const groups=[];
+  for(let i=0;i<L.length;i++){
+    if(optIdx(L[i])!==0) continue;
+    let need=1,last=i;
+    for(let j=i+1;j<L.length&&j<=i+12&&need<4;j++){ const k=optIdx(L[j]); if(k===need){ need++; last=j; } else if(k>=0){ break; } }
+    if(need===4){ let end=last; if(end+1<L.length&&ansRe.test(L[end+1])) end++; groups.push({start:i,optEnd:last,end}); i=last; }
+  }
+  if(!groups.length) return raw;
+  const out=[]; let p=0, changed=false, lastNum=0, beng=true, sawNum=false;
+  const scanNums=(a,b)=>{ for(let i=a;i<b;i++){ const m=L[i].match(numRe); if(m){ lastNum=toNum(m[1]); beng=/[০-৯]/.test(m[1]); sawNum=true; } } };
+  for(const g of groups){
+    const pre=[]; for(let i=p;i<g.start;i++) pre.push(i);
+    scanNums(p,g.start);
+    const cq=[0,1,2,3].some(k=>false)||L.slice(g.start,g.optEnd+1).some(x=>/\[\s*[০-৯0-9]\s*\]\s*$/.test(x));
+    const hasNum=pre.some(i=>numRe.test(L[i]));
+    const nonEmpty=pre.filter(i=>L[i].trim());
+    if(cq||hasNum||!nonEmpty.length){ for(let i=p;i<=g.end;i++) out.push(L[i]); p=g.end+1; continue; }
+    // শিরোনাম লাইন (অধ্যায়/টপিক...) স্টেমের বাইরে রাখো
+    let a=0; const head=[]; while(a<nonEmpty.length-1&&headingLike(L[nonEmpty[a]])){ head.push(nonEmpty[a]); a++; }
+    const body=nonEmpty.slice(a);
+    // উদ্দীপকের header
+    let h=-1, nums=[];
+    for(let k=0;k<body.length;k++){ const t=L[body[k]]; const m=t.match(hdrRe); if(m){ const before=t.slice(0,m.index); if(/[০-৯0-9]/.test(before)||quoted[body[k]]){ h=k; nums=(before.match(/[০-৯0-9]{1,4}/g)||[]).map(toNum).filter(n=>n>0); break; } } }
+    let stimIdx=[], stemIdx=body.slice();
+    if(h>=0){
+      let e=h;
+      if(quoted[body[h]]){ while(e+1<body.length&&quoted[body[e+1]]) e++; }
+      else if(body.length-h-1>=2){ e=body.length-2; }
+      stimIdx=body.slice(0,e+1); stemIdx=body.slice(e+1);
+      if(!stemIdx.length){ for(let i=p;i<=g.end;i++) out.push(L[i]); p=g.end+1; continue; }
+    }
+    let n=0;
+    if(nums.length&&h>=0){ n=Math.min(...nums); if(/[০-৯]/.test(L[body[h]])) beng=true; } else n=lastNum+1;
+    if(!(n>0)) n=1;
+    if(!sawNum&&!/[০-৯]/.test(raw)) beng=false;
+    for(const i of head) out.push(L[i]);
+    // বাকি pre লাইন (খালি লাইন সহ) বাদ — উদ্দীপক আগে, তারপর নম্বরসহ প্রশ্ন
+    for(const i of stimIdx) out.push(L[i].trim());
+    out.push(fmt(n,beng)+". "+L[stemIdx[0]].trim());
+    for(let t=1;t<stemIdx.length;t++) out.push(L[stemIdx[t]].trim());
+    for(let i=g.start;i<=g.end;i++) out.push(L[i]);
+    lastNum=n; changed=true; p=g.end+1;
+  }
+  if(!changed) return raw;
+  for(let i=p;i<L.length;i++) out.push(L[i]);
+  return out.join("\n");
+}
+
 function saveBulkQuestionText(){
  const selectedType=activeQuestionType||"mcq";
- const raw=stripAiNotesText(fixLostNewlines(document.getElementById("bulkQuestionText")?.value||"")).replace(/[ \t]*\bPDF\s*\+\s*[0-9০-৯]+\b/giu,"");
+ let raw=stripAiNotesText(fixLostNewlines(document.getElementById("bulkQuestionText")?.value||"")).replace(/[ \t]*\bPDF\s*\+\s*[0-9০-৯]+\b/giu,"");
+ try{ raw=fixUnnumberedMcqText(raw); }catch(e){ console.warn("fixUnnumberedMcqText",e); }   // V42: নম্বরহীন (চ্যাট থেকে copy) MCQ ঠিক করা
  const typedBlocks=splitTypedPastedQuestionBlocks(raw);
  const blocks=typedBlocks.map(x=>x.block);
  if(!blocks.length){alert("প্রশ্নের text paste করুন।");return;}
@@ -4949,6 +5017,10 @@ function saveBulkQuestionText(){
    while(rawLines.length){
     const ll=rawLines[rawLines.length-1];
     if(!ll.trim()){rawLines.pop();continue;}
+    { /* V42: শেষে "(১৯১–১৯২) নং প্রশ্নের উত্তর দাও:" উদ্দীপক থাকলে তার নিচের (ছোট) লাইনগুলোকে Topic ভেবে মুছো না — ওগুলো উদ্দীপকের অংশ */
+      const _hdrE=/(?:নং\s*প্রশ্ন|প্রশ্ন(?:গুলো|সমূহ)?(?:র|ের)?\s*উত্তর\s*(?:দাও|দিন|লেখ|কর))/u;
+      const _hi=rawLines.findIndex((x,idx)=>idx>=3&&idx>=Math.max(1,rawLines.length-10)&&_hdrE.test(x)&&/[০-৯0-9]/.test(x.split(_hdrE)[0]));
+      if(_hi>=0&&rawLines.length-1>_hi&&(rawLines.slice(0,_hi).some(x=>/^\s*(?:উত্তর|সঠিক\s*উত্তর)\s*[:：]/u.test(x))||rawLines.slice(0,_hi).some(x=>/^\s*[\(\[]?\s*[ঘDd]\s*[\)\]\.।]\s*\S/u.test(x)))) break; }
     if(rawLines.length>1 && isSkipOnlyTrail(ll)){rawLines.pop();continue;}
     const tp=bulkTopicHeadingV7(ll);
     if(tp&&rawLines.length>1){if(!pendingTopicV7)pendingTopicV7=tp;rawLines.pop();continue;}
@@ -4970,14 +5042,15 @@ function saveBulkQuestionText(){
    }
   }
   // V35: এই ব্লকের শেষে পরের প্রশ্নগুলোর উদ্দীপক থাকলে (MCQ-এর উত্তরের পরে) আলাদা করে পরের প্রশ্নে পাঠাও
-  { const _hasAnsBefore=rawLines.some(x=>/^\s*(?:উত্তর|সঠিক\s*উত্তর)\s*[:：]/u.test(x));
-    const _si=rawLines.findIndex((ln,idx)=>idx>=3&&idx>=Math.max(1,rawLines.length-6)&&/প্রশ্নের\s*উত্তর\s*দাও/u.test(ln)&&/[০-৯0-9]/.test(ln.split(/প্রশ্নের\s*উত্তর\s*দাও/u)[0]));
+  { const _hasAnsBefore=rawLines.some(x=>/^\s*(?:উত্তর|সঠিক\s*উত্তর)\s*[:：]/u.test(x))||rawLines.some(x=>/^\s*[\(\[]?\s*[ঘDd]\s*[\)\]\.।]\s*\S/u.test(x));
+    const _hdrV42=/(?:নং\s*প্রশ্ন|প্রশ্ন(?:গুলো|সমূহ)?(?:র|ের)?\s*উত্তর\s*(?:দাও|দিন|লেখ|কর))/u;   // V42: দাও/দিন/লেখ/কর, "নং প্রশ্ন"
+    const _si=rawLines.findIndex((ln,idx)=>idx>=3&&idx>=Math.max(1,rawLines.length-10)&&_hdrV42.test(ln)&&/[০-৯0-9]/.test(ln.split(_hdrV42)[0]));
     if(_hasAnsBefore&&_si>=3){
-      const _pre=rawLines[_si].split(/প্রশ্নের\s*উত্তর\s*দাও/u)[0];
+      const _pre=rawLines[_si].split(_hdrV42)[0];
       const _ns=(_pre.match(/[০-৯0-9]{1,3}/g)||[]).map(_bnV35).filter(n=>n>0);
       let _set=null,_max=0;
       if(_ns.length){ _set=new Set(); if(/[–—-]|থেকে|হতে/u.test(_pre)&&_ns.length>=2){ for(let k=Math.min(_ns[0],_ns[1]);k<=Math.max(_ns[0],_ns[1]);k++)_set.add(k); } else _ns.forEach(k=>_set.add(k)); _max=Math.max(..._set); }
-      carryStimV35={text:rawLines.slice(_si).join("\n").trim(),nums:_set,max:_max};
+      carryStimV35={text:rawLines.slice(_si).join("\n").replace(/^[ \t]*>+[ \t]?/gm,"").trim(),nums:_set,max:_max};
       rawLines.length=_si;
     } }
   // Check if the first line of this block is a Board+Year heading (e.g. "১. ঢাকা বোর্ড ২০২৩ (সম্পূর্ণ সৃজনশীল প্রশ্ন)")
@@ -5018,7 +5091,7 @@ function saveBulkQuestionText(){
     if(!parsed.length)parsed=parseUnnumberedOptionMcq(clean)||[];
   }catch(e){console.warn(e);}
   const m=parsed.find(d=>d&&String(d.q||"").trim()&&Array.isArray(d.opts)&&d.opts.filter(x=>String(x||"").trim()).length===4&&String(d.ans||"").trim());
-  const mLoose=(!m&&(!/উদ্দীপক|সৃজনশীল/u.test(block)&&!/—\s*[১-৪1-4]/.test(block)))?parsed.find(d=>d&&String(d.q||"").trim()&&Array.isArray(d.opts)&&d.opts.filter(x=>String(x||"").trim()).length===4&&!__optsLookLikeQuestions(d.opts)):null; // V19: MCQ সেকশনে উত্তর-চাবি না থাকলেও প্রশ্ন রাখো, উত্তর রিভিউতে বাছাই করা যাবে
+  const mLoose=(!m&&((!/উদ্দীপক|সৃজনশীল/u.test(block)||/(?:নিচের\s*)?কোনটি\s*(?:সঠিক|নয়|ভুল)\s*[?？]/u.test(block))&&!/—\s*[১-৪1-4]/.test(block)&&!/\[\s*[১-৪1-4]\s*\]/.test(block)))?parsed.find(d=>d&&String(d.q||"").trim()&&Array.isArray(d.opts)&&d.opts.filter(x=>String(x||"").trim()).length===4&&!__optsLookLikeQuestions(d.opts)):null; // V19: MCQ সেকশনে উত্তর-চাবি না থাকলেও প্রশ্ন রাখো, উত্তর রিভিউতে বাছাই করা যাবে
   // V183: ২-৩টি Option পাওয়া গেলে এটি MCQ-ই — SQ-তে না পাঠিয়ে MCQ হিসেবে রাখো, রিভিউতে "অসম্পূর্ণ (N টি Option নেই)" দেখাবে
    if(_mcqOkV26&&!m&&!mLoose&&!writtenTabV7&&(!secHint||secHint==="mcq")&&!/উদ্দীপক|সৃজনশীল/u.test(block)){
      const _mp=parsed.find(d=>d&&String(d.q||"").trim()&&Array.isArray(d.opts)&&(()=>{const n=d.opts.filter(x=>String(x||"").trim()).length;return n>=2&&n<4&&__optsLookLikeMcq(d.opts);})());
@@ -14306,7 +14379,7 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v41</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v41</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v42</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v42</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 </body>
 </html>
