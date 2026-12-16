@@ -9198,6 +9198,9 @@ function parseNumberedCopiedMcqs(text){
       if(cm[1]===")" && cnt(bc,"(")>cnt(bc,")")) return m;
       if(cm[1]==="]" && cnt(before,"[")>cnt(before,"]")) return m;
     }
+    /* V49: বাক্যের শেষে "সংখ্যা ১০। [ব. বো. '২১]" — "সংখ্যা।" নতুন প্রশ্ন-নম্বর নয়। নম্বরের পরে শুধু [বোর্ড-সূত্র] বা লাইন-শেষ থাকলে ভাঙা যাবে না */
+    { const _a2=str.slice(off+m.length); const _m2=_a2.match(/^(?:প্রশ্ন\s*)?(?:\d{1,4}|[০-৯]{1,4})\s*।[ \t]*([^\n]*)/u);
+      if(_m2){ const _r=_m2[1].trim(); if(!_r||/^[\[（(【][^\]）)】]*[\]）)】]\s*[।.]?$/u.test(_r)||/^[\(\[]?\s*[কখগঘABCDabcd]\s*[\)\]\.।]/u.test(_r)) return m; } }
     return p1+"\n";
   });
 
@@ -14531,7 +14534,7 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v48</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v48</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v49</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v49</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 </body>
 </html>
