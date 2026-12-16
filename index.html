@@ -1156,7 +1156,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 </div>
 <label>Total Marks</label><input id="printMarks" min="1" type="number"/>
 <label>Time</label><input id="printTime" placeholder="যেমন: 25 Minutes"/>
-<label>ছাপায় ছবির আকার</label><select id="printImageSize"><option value="s">ছোট — প্রশ্নের পাশে</option><option value="m">মাঝারি — প্রশ্নের নিচে (লেখা বড় দেখায়)</option><option value="l">বড় — প্রশ্নের নিচে, পুরো প্রস্থ (ডায়াগ্রামের লেখা সবচেয়ে স্পষ্ট)</option></select><label>প্রতি পৃষ্ঠায় প্রশ্নের সংখ্যা</label><input id="printQuestionsPerPage" type="number" min="1" max="100" value="20"/><label style="display:flex;align-items:center;gap:9px;margin:8px 0;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc"><input id="printAutoFitPages" type="checkbox" checked style="width:20px;height:20px;margin:0;flex:none"/> পৃষ্ঠার জায়গা অনুযায়ী Auto Fit (উত্তরপত্রের জায়গা বাদ দিয়ে)</label>
+<label>ছাপায় ছবির আকার</label><select id="printImageSize"><option value="s">ছোট — প্রশ্নের পাশে</option><option value="m">মাঝারি — প্রশ্নের নিচে (লেখা বড় দেখায়)</option><option value="l">বড় — প্রশ্নের নিচে, পুরো প্রস্থ (ডায়াগ্রামের লেখা সবচেয়ে স্পষ্ট)</option></select><label>প্রতি পৃষ্ঠায় প্রশ্নের সংখ্যা</label><input id="printQuestionsPerPage" type="number" min="1" max="100" value="20"/><label style="display:flex;align-items:center;gap:9px;margin:8px 0;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc"><input id="printAutoFitPages" type="checkbox" checked style="width:20px;height:20px;margin:0;flex:none"/> পৃষ্ঠার জায়গা অনুযায়ী Auto Fit (উত্তরপত্রের জায়গা বাদ দিয়ে)</label><label style="display:flex;align-items:center;gap:9px;margin:8px 0;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc"><input id="printAutoSize" type="checkbox" checked style="width:20px;height:20px;margin:0;flex:none"/> 📏 Auto Size — প্রশ্ন কম হলে লেখা একটু বড় ও ফাঁকা বেশি (বেশি হলে আগের মতোই)</label>
 <label style="display:flex;align-items:center;gap:9px;margin:10px 0;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc"><input id="printAnswerBoxes" type="checkbox" checked style="width:20px;height:20px;margin:0;flex:none"/> প্রতি পৃষ্ঠার শেষে উত্তরপত্র যুক্ত করুন</label>
 <label style="display:flex;align-items:center;gap:9px;margin:10px 0;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc"><input id="printQuality" type="checkbox" checked style="width:20px;height:20px;margin:0;flex:none"/> 🖨️ Print quality — ছবির জমিন সাদা, রেখা গাঢ়, সব ছবি একই মানের (ছাপায় পরিষ্কার)</label>
 <label>Paper size <span class="small">(Print dialog-এর Paper size একই রাখুন)</span></label><select id="printPaperSize"><option value="letter" selected>Letter</option><option value="a4">A4</option></select>
@@ -12031,6 +12031,7 @@ function recalcPrintMarks(){
 function preparePrint(){
   try{ const _sel=document.getElementById("printImageSize"); const _sv=localStorage.getItem("sscPrintImgSize"); if(_sel&&_sv) _sel.value=_sv; }catch(e){}
   try{ const _pq=document.getElementById("printQuality"); const _qv=localStorage.getItem("sscPrintQuality"); if(_pq&&_qv!==null) _pq.checked=(_qv==="1"); }catch(e){}
+  try{ const _as=document.getElementById("printAutoSize"); const _av=localStorage.getItem("sscPrintAutoSize"); if(_as&&_av!==null) _as.checked=(_av==="1"); }catch(e){}
   const data=addDisplayNumbers(getSelectionViewData());
   if(!data.length){alert("আগে প্রশ্ন select করুন।");return;}
   const subjects=[...new Set(data.map(x=>x.subject).filter(Boolean))];
@@ -12210,6 +12211,23 @@ async function doPrint(){
       return sectionHeading+(stem?`<div class="stimulus-group">${stem}${qs}</div>`:qs);
     };
 
+  /* V47: ছাপার লেখা — (১) line-height খুব কম (১.০২–১.০৮) ছিল: বাংলা লেখা গায়ে গায়ে লাগত ও কলামের মাথায় প্রথম লাইনের উপরের অংশ কেটে যেত; এখন যথেষ্ট line-height ও কলামের মাথায় সামান্য ফাঁকা। (২) প্রশ্ন কম (পৃষ্ঠা অনেক ফাঁকা) হলে লেখা ও ফাঁকা স্বয়ংক্রিয়ভাবে একটু বড় (Auto Size); প্রশ্ন বেশি হলে আগের মাপেই। */
+  const __v47Css=sc=>{
+    const B="html body .paper-pages.paper-pages.paper-pages .paper-page.paper-page";
+    /* V48: প্রশ্ন বেশি (পৃষ্ঠা ভরা, sc=1) হলে line-height মাঝারি (১.২২) — লেখা গায়ে লাগে না, কিন্তু বেশি ফাঁকাও হয় না; প্রশ্ন কম (sc>1) হলে বেশি ফাঁকা (১.৩)। কলামের নিজের মাথায় padding — কলামের overflow:hidden প্রথম লাইনের উপরের অংশ কাটত */
+    const roomy=sc>1.04, lhQ=roomy?"1.3":"1.22", lhO=roomy?"1.25":"1.2";
+    return `@media print{
+${B} .page-question-columns{padding-top:0.6mm!important}
+${B} .question-column{zoom:${sc}!important;padding-top:1mm!important}
+${B} .question-column .printQ{margin-bottom:${roomy?"1.3":"0.7"}mm!important}
+${B} .question-column .printQ .qline,${B} .question-column .printQ .qline .q-text{line-height:${lhQ}!important}
+${B} .question-column .printQ .opts,${B} .question-column .printQ .opts>span{line-height:${lhO}!important}
+${B} .question-column .printQ .opts{row-gap:${roomy?"1.2":"0.5"}px!important}
+}`;
+  };
+  const setV47Style=sc=>{ const old=document.getElementById("v47Style"); if(old) old.remove(); const st=document.createElement("style"); st.id="v47Style"; st.textContent=__v47Css(sc); document.body.appendChild(st); };
+  const __autoSize=(()=>{ const e=document.getElementById("printAutoSize"); const on=e?!!e.checked:true; try{ localStorage.setItem("sscPrintAutoSize",on?"1":"0"); }catch(_){} return on; })();
+  const __fitRun=async(__scale)=>{
   const pages=[];
   {
     // ===== V68: paper size + sequential numbering =====
@@ -12367,6 +12385,23 @@ html body ${B} .page-question-columns.page-question-columns{flex:1 1 auto!import
         }
       }
     });
+    pages.__sum=allGroups.reduce((a,g)=>a+hOf(g),0);
+    pages.__cap=Math.max(1,rawPages.length*2*colCapBase-headingH-(hasProfile?profileH:0));
+  }
+  return pages;
+  };
+  setV47Style(1);
+  let pages=await __fitRun(1);
+  if(__autoSize && pages.__sum/pages.__cap<0.72){   // পৃষ্ঠা অনেক ফাঁকা — লেখা বড় করে ভরাট (পৃষ্ঠা সংখ্যা না বাড়িয়ে)
+    const __P1=pages.length, f0=pages.__sum/pages.__cap;
+    let sc=Math.min(1.5,Math.sqrt(0.86/Math.max(0.05,f0))), ok=false;
+    for(let t=0;t<4&&sc>=1.06;t++){
+      setV47Style(sc);
+      const pp=await __fitRun(sc);
+      if(pp.length<=__P1 && pp.__sum/pp.__cap<=0.93){ pages=pp; ok=true; break; }
+      sc=1+(sc-1)*0.72;
+    }
+    if(!ok){ setV47Style(1); pages=await __fitRun(1); }
   }
   const normalizeAnswer=v=>{const a=String(v||"").trim().toUpperCase();return ({"ক":"A","খ":"B","গ":"C","ঘ":"D"})[a]||(/^[ABCD]$/.test(a)?a:"");};
   area.innerHTML=`<div class="paper-pages ${__imgCls}">${pages.map((page,pageIndex)=>{
@@ -14495,7 +14530,7 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v46</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v46</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v47</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v47</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 </body>
 </html>
