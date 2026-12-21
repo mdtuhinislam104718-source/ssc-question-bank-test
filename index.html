@@ -12380,7 +12380,7 @@ html body ${B} .page-question-columns.page-question-columns{flex:1 1 auto!import
         columns=[pageGroups.filter((g,i)=>rp.assign[i]===0),pageGroups.filter((g,i)=>rp.assign[i]===1)];
       } else columns=[pageGroups.slice(0,split),pageGroups.slice(split)];
       const pageData=pageGroups.flatMap(g=>g.items);
-      const __full=!(isLast&&hasProfile)&&totalH<=cap&&pageData.length>0&&pageData.every(it=>(it.type||"mcq")!=="mcq");   /* V56: শুধু লিখিত প্রশ্ন + এক column-এ ধরে → পুরো পেজ */
+      const __full=totalH+((isLast&&hasProfile)?profileH:0)<=cap&&pageData.length>0&&pageData.every(it=>(it.type||"mcq")!=="mcq");   /* V56: শুধু লিখিত প্রশ্ন + এক column-এ ধরে → পুরো পেজ */
       if(__full) columns=[pageGroups,[]];
       pages.push({pageData,pageStart,groups:pageGroups,columns,full:__full});
       pageStart+=pageData.length;
@@ -12440,7 +12440,7 @@ html body ${B} .page-question-columns.page-question-columns{flex:1 1 auto!import
       return [groups.slice(0,splitAt),groups.slice(splitAt)];
     })();
     const profileHtml=pageIndex===pages.length-1&&(printProfile.name||printProfile.dept||printProfile.university||printProfile.session||printProfile.mobile)?`<div class="profilePrint">${printProfile.name?`<div><b>Name:</b> ${esc(printProfile.name)}</div>`:""}${printProfile.dept?`<div><b>Dept:</b> ${esc(printProfile.dept)}</div>`:""}${printProfile.university?`<div><b>University:</b> ${esc(printProfile.university)}</div>`:""}${printProfile.session?`<div><b>Session:</b> ${esc(printProfile.session)}</div>`:""}${printProfile.mobile?`<div><b>Mobile:</b> ${esc(printProfile.mobile)}</div>`:""}</div>`:"";
-    const questionHtml=`<div class="question-column">${columnGroups[0].map(renderQuestionGroup).join("")}</div><div class="question-column">${columnGroups[1].map(renderQuestionGroup).join("")}${profileHtml}</div>`;
+    const questionHtml=`<div class="question-column">${columnGroups[0].map(renderQuestionGroup).join("")}${page.full?profileHtml:""}</div><div class="question-column">${columnGroups[1].map(renderQuestionGroup).join("")}${page.full?"":profileHtml}</div>`;
     const pageHeading=pageIndex===0?`<h1>${esc(title)}</h1>${subject?`<h2>${esc(subject)}</h2>`:""}${chapter||marks||time?`<div class="meta">${chapter?`<b>Chapter:</b> ${esc(chapter)} &nbsp; | &nbsp; `:""}<b>Marks:</b> ${esc(marks)}${time?` &nbsp; | &nbsp; <b>Time:</b> ${esc(time)}`:""}</div>`:""}`:"";
     return `<section class="paper paper-page">${pageHeading}<div class="question-columns page-question-columns${page.full?" single-col-page":""}">${questionHtml}</div>${answerHtml}</section>`;
   }).join("")}</div>`;
@@ -14549,8 +14549,8 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v56</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v56</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v57</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v57</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
@@ -14637,7 +14637,7 @@ function decorateSelection(){
       const mk=(txt,fn)=>{ const b=document.createElement("button"); b.type="button"; b.className="light"; b.dataset.swap="1"; b.textContent=txt; b.style.cssText="width:auto;margin:0;padding:6px 10px;font-size:12px"; b.onclick=fn; row.appendChild(b); };
       const ctx={subject:v.subject,chapter:v.chapter};
       if(l==="ক") mk("🔁 জ্ঞানমূলক (SQ) থেকে",()=>openPicker(null,"sq",t=>swapSelectionPart(id,l,t),{...ctx,lock:true}));
-      if(l==="খ") mk("🔁 অনুধাবনমূলক থেকে",()=>openPicker(null,"understanding",t=>swapSelectionPart(id,l,t),{...ctx,lock:true}));
+      if(l==="খ"&&!(typeof isMathCQSubject==="function"&&isMathCQSubject(v.subject))) mk("🔁 অনুধাবনমূলক থেকে",()=>openPicker(null,"understanding",t=>swapSelectionPart(id,l,t),{...ctx,lock:true}));
       mk("✏️ Edit",()=>openPartEditor(id,l));
       c.appendChild(row);
     });
