@@ -14547,8 +14547,8 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v54</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v54</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v55</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v55</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
@@ -14599,6 +14599,7 @@ function openPicker(tid,defType,onPick,ctx){
     alert("✅ প্রশ্নটি বসানো হয়েছে (মূল প্রশ্ন SQ/অনুধাবনে আগের মতোই থাকবে)। CQ Save করতে ভুলবেন না।");
   };
   m.querySelector("#cpType").value=st.type;
+  if(ctx&&ctx.lock){ m.querySelector("#cpType").style.display="none"; m.querySelector("b").textContent=defType==="sq"?"📚 জ্ঞানমূলক (SQ) প্রশ্ন বাছুন":"📚 অনুধাবনমূলক প্রশ্ন বাছুন"; }
   draw();
 }
 /* Selection পাতা: CQ-র (ক)(খ)(গ)(ঘ) অংশে "বদলান" — শুধু Selection/Print-এর কপি (selectionEditBuffer) বদলায়, মূল Question Bank অপরিবর্তিত থাকে। Admin/User দুজনেই পারবে। */
@@ -14614,6 +14615,14 @@ function swapSelectionPart(id,letter,text){
   renderSelection();
   alert("✅ ("+letter+") অংশ Selection-এ বদলানো হয়েছে। মূল Question Bank-এর প্রশ্ন পরিবর্তন হয়নি।");
 }
+function openPartEditor(id,letter){
+  const v=getSelectionViewItem(id); if(!v) return;
+  const mp={}; parseCQPartEntries(v.cqParts).forEach(e=>{ if(e.letter) mp[e.letter]=e.content; });
+  const m=overlay("cqPartEditModal",'<b>✏️ ('+letter+') অংশ সংশোধন</b><div class="small" style="margin:4px 0 8px">শুধু Selection/Print-এ বদলাবে — মূল Question Bank অপরিবর্তিত থাকবে।</div><textarea id="cpeText" rows="5" style="width:100%;box-sizing:border-box"></textarea><div style="margin-top:8px"><button type="button" id="cpeOk" style="'+BTN+'">✔ Save</button><button type="button" class="light" id="cpeNo" style="'+BTN+'">বন্ধ</button></div>');
+  const ta=$("cpeText"); ta.value=mp[letter]||"";
+  $("cpeNo").onclick=()=>m.remove();
+  $("cpeOk").onclick=()=>{ const t=ta.value.trim(); if(!t){ alert("অংশটি খালি রাখা যাবে না।"); return; } m.remove(); swapSelectionPart(id,letter,t); };
+}
 function decorateSelection(){
   document.querySelectorAll("#selectionList .selectedQ").forEach(card=>{
     const grid=card.querySelector(".cq-parts-grid"); if(!grid) return;
@@ -14622,9 +14631,13 @@ function decorateSelection(){
     grid.querySelectorAll(".cq-part-box").forEach((box,i)=>{
       const c=box.querySelector(".cq-part-content"); if(!c||c.querySelector("[data-swap]")) return;
       let l=(((box.querySelector(".cq-part-letter")||{}).textContent)||"").trim(); if(!l||"কখগঘ".indexOf(l)<0) l="কখগঘ"[i];
-      const b=document.createElement("button"); b.type="button"; b.className="light"; b.dataset.swap="1"; b.textContent="🔁 SQ/অনুধাবন থেকে বদলান"; b.style.cssText=BTN;
-      b.onclick=()=>openPicker(null,l==="ক"?"sq":l==="খ"?"understanding":"all",t=>swapSelectionPart(id,l,t),{subject:v.subject,chapter:v.chapter});
-      c.appendChild(b);
+      const row=document.createElement("div"); row.style.cssText="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px";
+      const mk=(txt,fn)=>{ const b=document.createElement("button"); b.type="button"; b.className="light"; b.dataset.swap="1"; b.textContent=txt; b.style.cssText="width:auto;margin:0;padding:6px 10px;font-size:12px"; b.onclick=fn; row.appendChild(b); };
+      const ctx={subject:v.subject,chapter:v.chapter};
+      if(l==="ক") mk("🔁 জ্ঞানমূলক (SQ) থেকে",()=>openPicker(null,"sq",t=>swapSelectionPart(id,l,t),{...ctx,lock:true}));
+      if(l==="খ") mk("🔁 অনুধাবনমূলক থেকে",()=>openPicker(null,"understanding",t=>swapSelectionPart(id,l,t),{...ctx,lock:true}));
+      mk("✏️ Edit",()=>openPartEditor(id,l));
+      c.appendChild(row);
     });
   });
 }
