@@ -12,6 +12,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 
 <meta name="theme-color" content="#245a9b">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 
 
 <script>
@@ -2021,7 +2024,7 @@ let __mcqsSaveTimer=null,__mcqsDirty=false,__mcqsSaving=false,__backupStatusTime
 function scheduleBackupStatusUpdate(){clearTimeout(__backupStatusTimer);__backupStatusTimer=setTimeout(()=>{try{updateBackupStatus();}catch(e){}},250);}
 function save(){
   noteDataChange();__mcqsDirty=true;setSaveStatus('saving','পরিবর্তন সংরক্ষণের অপেক্ষায়...');
-  clearTimeout(__mcqsSaveTimer);__mcqsSaveTimer=setTimeout(flushMcqsNow,650);
+  clearTimeout(__mcqsSaveTimer);__mcqsSaveTimer=setTimeout(flushMcqsNow,200);   /* FIX: ৬৫০ms-এর মধ্যে reload দিলে নতুন প্রশ্ন হারাত */
   scheduleBackupStatusUpdate();
 }
 async function flushMcqsNow(){
@@ -8072,7 +8075,7 @@ function gsOpen(k){
 })();
 
 // ===== V145: Backup অবস্থা সব সময় দৃশ্যমান =====
-function updateBackupStatus(){ try{ _updateBackupStatus0(); }catch(e){ console.warn(e); } try{ updateBackupMini(); }catch(e){ console.warn(e); } }
+function updateBackupStatus(){ try{ if(typeof _updateBackupStatus0==='function') _updateBackupStatus0(); }catch(e){ console.warn(e); } try{ updateBackupMini(); }catch(e){ console.warn(e); } }
 function bumpBackupTotal(){ try{ localStorage.setItem('ssc_backup_total',String((+localStorage.getItem('ssc_backup_total')||0)+1)); }catch(_){} }
 function updateBackupMini(){
   const el=document.getElementById('backupMini'); if(!el) return;
@@ -8092,6 +8095,7 @@ function updateBackupMini(){
 setTimeout(()=>{ try{ updateBackupStatus(); }catch(e){} },0);
 if(window.__dataReady&&window.__dataReady.then) window.__dataReady.then(()=>{ try{ updateBackupStatus(); }catch(e){} });
 setInterval(()=>{ try{ updateBackupStatus(); }catch(e){} },15000);
+window.addEventListener('load',()=>{ try{ updateBackupStatus(); }catch(e){} });   /* সব script লোড হওয়ার পর একবার নিশ্চিতভাবে */
 
 </script>
 <script>
@@ -9540,6 +9544,7 @@ async function preprocessImage(blob){
 }
 let pdfJsPromise=null;
 async function getPdfJs(){ return loadPdfJs(); }
+function scoreOCRText(t){ const m=String(t||'').match(/[\u0980-\u09FFA-Za-z0-9]/g); return m?m.length:0; }   /* FIX: আগে কোথাও সংজ্ঞায়িত ছিল না */
 async function ocrImage(blob,worker){
   // Fast path: one OCR pass first. More expensive passes are only used if parsing fails.
   const results=[];
@@ -14252,8 +14257,9 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
       if(manual) alert("আপনার অ্যাকাউন্টে Cloud-এ লেখার (Write) অনুমতি নেই।");
       return;
     }
-    if(pushing || fbPulling){ if(!manual){ clearTimeout(fbPushTimer); fbPushTimer = setTimeout(() => window.fbPushToCloud(false), 3000); } return; }
+    if(pushing || fbPulling){ if(!manual){ clearTimeout(fbPushTimer); fbPushTimer = setTimeout(() => window.fbPushToCloud(false), 3000); } else alert("⏳ অন্য একটি Sync চলছে — কিছুক্ষণ পরে আবার চেষ্টা করুন।"); return; }
     pushing = true;
+    let retryAfterConflict = false;
     try{
       if(typeof flushMcqsNow === "function") await flushMcqsNow();
       setStatus("⏳ Cloud-এ সিঙ্ক হচ্ছে...");
@@ -14319,14 +14325,18 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
       setStatus("🟢 Cloud Sync সম্পন্ন (" + mcqs.length + " প্রশ্ন, Bin " + deletedItems.length + ", ছবি " + images.size + ")");
       if(manual) alert("✅ প্রশ্ন, ছবি, Recycle Bin, তালিকা ও Profile Cloud-এ সেভ হয়েছে।");
     }catch(err){
-      pushing = false;
-      if(err && err.message === "REV_CONFLICT" && !_retry) return window.fbPushToCloud(manual, true);
-      console.error("fbPushToCloud error:", err);
-      setStatus("🔴 Cloud Sync ব্যর্থ: " + (err.message || err));
-      if(manual) alert("Cloud-এ পাঠাতে সমস্যা হয়েছে: " + (err.message || err));
+      if(err && err.message === "REV_CONFLICT" && !_retry){ retryAfterConflict = true; }
+      else{
+        console.error("fbPushToCloud error:", err);
+        setStatus("🔴 Cloud Sync ব্যর্থ: " + (err.message || err));
+        if(manual) alert("Cloud-এ পাঠাতে সমস্যা হয়েছে: " + (err.message || err));
+      }
     }finally{
       pushing = false;
     }
+    /* FIX: আগে retry catch-এর ভেতর থেকে চলত; তখন finally চলমান retry-র "pushing" পতাকা মুছে দিত,
+       ফলে retry চলাকালীন আরেকটি Pull/Push একসাথে ঢুকে পড়তে পারত। এখন finally-র পরে নতুন করে retry হয়। */
+    if(retryAfterConflict) return window.fbPushToCloud(manual, true);
   };
 
   window.fbPullFromCloud = async function(manual){
@@ -14334,7 +14344,7 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
       if(manual) alert("আগে অনুমোদিত Gmail দিয়ে Login করুন।");
       return;
     }
-    if(fbPulling || pushing) return;
+    if(fbPulling || pushing){ if(manual) alert("⏳ অন্য একটি Sync চলছে — কিছুক্ষণ পরে আবার চেষ্টা করুন।"); return; }
     fbPulling = true;
     let needPush = false;
     try{
@@ -14350,6 +14360,9 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
         needPush = mcqs.length > 0 && canWrite();
         setStatus("🟢 Cloud এখনো ফাঁকা" + (needPush ? " — ফোনের ডাটা পাঠানো হচ্ছে" : ""));
         if(manual && !needPush) alert("Cloud-এ এখনো কোনো প্রশ্ন পাওয়া যায়নি।");
+        /* FIX: নিচের return finally-র পরের `if(needPush)` লাইনটিকে এড়িয়ে যেত — তাই ফাঁকা Cloud-এ ফোনের ডাটা আর পাঠানো হতো না।
+           এখানেই push নির্ধারণ করা হলো (finally-তে fbPulling মুছে যাওয়ার পর চলবে)। */
+        if(needPush){ needPush = false; setTimeout(() => window.fbPushToCloud(false), 0); }
         return;
       }
       const r = await applyMerge(await fetchCloud(meta), true);
@@ -14534,7 +14547,133 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v49</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v49</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v52</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v52</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<script>
+/* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id), E=s=>esc(s==null?"":s);
+function overlay(id,html){
+  const old=$(id); if(old) old.remove();
+  const m=document.createElement("div"); m.id=id;
+  m.style.cssText="position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center";
+  m.innerHTML='<div style="background:#fff;color:#111;width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:12px;box-sizing:border-box">'+html+"</div>";
+  m.addEventListener("click",e=>{ if(e.target===m) m.remove(); });
+  document.body.appendChild(m); return m;
+}
+const BTN="width:auto;margin:4px 4px 0 0;padding:7px 11px;font-size:13px";
+
+/* ---------- (২) CQ অংশে SQ/অনুধাবনমূলক থেকে বসানো ---------- */
+const TL={sq:"SQ",understanding:"অনুধাবনমূলক"};
+function openPicker(tid){
+  const ta=$(tid); if(!ta) return;
+  const st={scope:"chap",type:"all",q:"",pick:null};
+  const m=overlay("cqPickModal",
+    '<b>📚 SQ / অনুধাবনমূলক থেকে প্রশ্ন বসান</b>'+
+    '<div style="margin:8px 0"><select id="cpType" style="width:auto"><option value="all">SQ + অনুধাবন</option><option value="sq">শুধু SQ</option><option value="understanding">শুধু অনুধাবনমূলক</option></select> '+
+    '<select id="cpScope" style="width:auto"><option value="chap">এই অধ্যায়</option><option value="all">এই বিষয়ের সব অধ্যায়</option></select></div>'+
+    '<input id="cpQ" placeholder="🔎 খুঁজুন" style="width:100%;box-sizing:border-box;margin-bottom:8px">'+
+    '<div id="cpList"></div><div style="position:sticky;bottom:0;background:#fff;padding-top:8px">'+
+    '<button type="button" id="cpOk" style="'+BTN+'">✔ বসান</button><button type="button" class="light" id="cpNo" style="'+BTN+'">বন্ধ</button></div>');
+  let cur=[];
+  function draw(){
+    cur=mcqs.filter(x=>x&&(x.type==="sq"||x.type==="understanding")&&x.subject===currentSubject&&(st.scope==="all"||x.chapter===currentChapter));
+    if(st.type!=="all") cur=cur.filter(x=>x.type===st.type);
+    const k=normalizeMCQKey(st.q); if(k) cur=cur.filter(x=>normalizeMCQKey(x.q||"").includes(k));
+    const show=cur.slice(0,200);
+    $("cpList").innerHTML=show.length?show.map((x,i)=>'<label style="display:flex;gap:8px;align-items:flex-start;padding:7px 4px;border-bottom:1px solid #e5e7eb"><input type="checkbox" data-i="'+i+'"'+(st.pick===x?" checked":"")+'><span><small style="color:#2563eb">['+TL[x.type]+']'+(st.scope==="all"?" · "+E(x.chapter):"")+'</small><br>'+E(x.q)+"</span></label>").join("")+(cur.length>200?'<div class="small">প্রথম ২০০টি দেখানো হলো — খুঁজে সীমিত করুন।</div>':""):'<div class="small">কোনো প্রশ্ন পাওয়া যায়নি।</div>';
+  }
+  m.querySelector("#cpType").onchange=e=>{st.type=e.target.value;draw();};
+  m.querySelector("#cpScope").onchange=e=>{st.scope=e.target.value;draw();};
+  m.querySelector("#cpQ").oninput=e=>{st.q=e.target.value;draw();};
+  $("cpList").addEventListener("change",e=>{ const i=e.target.dataset&&e.target.dataset.i; if(i==null) return; st.pick=e.target.checked?cur[+i]:null; draw(); });
+  $("cpNo").onclick=()=>m.remove();
+  $("cpOk").onclick=()=>{
+    if(!st.pick){ alert("আগে একটি প্রশ্নে টিক দিন।"); return; }
+    if(ta.value.trim() && !confirm("এই অংশে আগের লেখা আছে — বদলে দেবেন?")) return;
+    ta.value=String(st.pick.q||"").trim();
+    ta.dispatchEvent(new Event("input",{bubbles:true})); m.remove();
+    alert("✅ প্রশ্নটি বসানো হয়েছে (মূল প্রশ্ন SQ/অনুধাবনে আগের মতোই থাকবে)। CQ Save করতে ভুলবেন না।");
+  };
+  draw();
+}
+function injectPickButtons(){
+  ["cqKa","cqKha","cqGa","cqGha","editCqKa","editCqKha","editCqGa","editCqGha"].forEach(id=>{
+    const ta=$(id); if(!ta||ta.dataset.pick) return; ta.dataset.pick="1";
+    const b=document.createElement("button"); b.type="button"; b.className="light"; b.textContent="📚 SQ/অনুধাবন থেকে বসান";
+    b.style.cssText=BTN; b.onclick=()=>openPicker(id); ta.insertAdjacentElement("afterend",b);
+  });
+}
+
+/* ---------- (১) Bank-এর duplicate খোঁজা ---------- */
+const optKeys=x=>(Array.isArray(x.opts)?x.opts:[]).map(v=>normalizeMCQKey(v)).filter(Boolean);
+function ansKey(x){ const m=String(x.ans||"").trim().toUpperCase().match(/[A-D]/); const o=(Array.isArray(x.opts)?x.opts:[]).map(v=>normalizeMCQKey(v)); return m&&o[ "ABCD".indexOf(m[0]) ]||""; }
+function keyOf(x){
+  const t=x.type||"mcq", qk=normalizeMCQKey(x.q||"");
+  if(t==="mcq") return qk? "m¦"+qk+"¦"+optKeys(x).sort().join("¦") : "";
+  if(t==="sq"||t==="understanding") return qk? t+"¦"+qk : "";
+  if(t==="cq"){ const p=normalizeMCQKey(x.cqParts||""); return p.length>=12? "c¦"+p : ""; }
+  return "";
+}
+function openDupScan(){
+  const st={scope:(currentSubject&&currentChapter)?"chap":"all"};
+  const m=overlay("dupScanModal",
+    '<b>🧹 Bank-এ একই প্রশ্ন খুঁজুন</b><div class="small" style="margin:4px 0 8px">MCQ-র অপশনের অবস্থান আলাদা হলেও একই ধরা হয়। প্রথমটি রাখা হয়; টিক দেওয়াগুলো Recycle Bin-এ যায় (Restore করা যাবে) এবং Board/School/Topic রাখা প্রশ্নে যুক্ত হয়।</div>'+
+    '<select id="dsScope" style="width:auto;margin-bottom:8px"><option value="chap">এই অধ্যায়</option><option value="subj">এই বিষয়</option><option value="all">পুরো Bank</option></select>'+
+    '<div id="dsBody"></div><div style="position:sticky;bottom:0;background:#fff;padding-top:8px"><button type="button" id="dsOk" style="'+BTN+'">🗑️ টিক দেওয়াগুলো Bin-এ পাঠান</button><button type="button" class="light" id="dsNo" style="'+BTN+'">বন্ধ</button></div>');
+  let groups=[], del=new Set();
+  function scan(){
+    const mp=new Map();
+    mcqs.forEach(x=>{
+      if(!x) return;
+      if(st.scope==="chap"&&!(x.subject===currentSubject&&x.chapter===currentChapter)) return;
+      if(st.scope==="subj"&&x.subject!==currentSubject) return;
+      const k=keyOf(x); if(!k) return;
+      const g=x.subject+"¦"+x.chapter+"¦"+k; (mp.get(g)||mp.set(g,[]).get(g)).push(x);
+    });
+    groups=[...mp.values()].filter(g=>g.length>1).slice(0,150);
+    del=new Set(); groups.forEach(g=>g.slice(1).forEach(x=>del.add(x)));
+    const total=groups.reduce((a,g)=>a+g.length-1,0);
+    $("dsBody").innerHTML=groups.length? '<div class="small" style="margin-bottom:6px">'+groups.length+' গ্রুপে '+total+' টি বাড়তি প্রশ্ন পাওয়া গেছে।</div>'+groups.map((g,gi)=>
+      '<div style="border:1px solid #d1d5db;border-radius:10px;padding:6px;margin-bottom:8px">'+g.map((x,i)=>{
+        const o=(x.opts||[]).map((v,j)=>"ABCD"[j]+") "+E(v)).join(" · ");
+        const diffOrder=optKeys(x).join("¦")!==optKeys(g[0]).join("¦"), diffAns=ansKey(x)!==ansKey(g[0]);
+        return '<label style="display:flex;gap:8px;align-items:flex-start;padding:5px 2px"><input type="checkbox" data-g="'+gi+'" data-i="'+i+'"'+(del.has(x)?" checked":"")+'><span><small style="color:'+(i?"#b91c1c":"#15803d")+'">'+(i?"🗑️ মুছুন":"✔ রাখুন")+(st.scope!=="chap"?" · "+E(x.chapter):"")+(diffOrder?" · ⚠️ অপশনের ক্রম আলাদা":"")+(diffAns?" · ❗ সঠিক উত্তর আলাদা":"")+'</small><br>'+E(x.q||x.cqParts)+(o?'<br><small>'+o+" → উত্তর: "+E(x.ans)+"</small>":"")+"</span></label>";
+      }).join("")+"</div>").join("") : '<div class="small">✅ কোনো duplicate পাওয়া যায়নি।</div>';
+  }
+  m.querySelector("#dsScope").value=st.scope;
+  m.querySelector("#dsScope").onchange=e=>{st.scope=e.target.value;scan();};
+  $("dsBody").addEventListener("change",e=>{ const d=e.target.dataset; if(d.g==null) return; const x=groups[+d.g][+d.i]; e.target.checked?del.add(x):del.delete(x); });
+  $("dsNo").onclick=()=>m.remove();
+  $("dsOk").onclick=async()=>{
+    if(typeof sscIsAdminNow==="function"&&!sscIsAdminNow()){ alert("শুধু Admin প্রশ্ন Delete করতে পারবেন।"); return; }
+    const rm=[]; let skipped=0;
+    groups.forEach(g=>{
+      const chk=g.filter(x=>del.has(x)); if(!chk.length) return;
+      if(chk.length===g.length){ skipped++; return; }
+      const keep=g.find(x=>!del.has(x));
+      ["exams","schools","topics"].forEach(f=>{ const u=new Map(); [...(keep[f]||[]),...chk.flatMap(x=>x[f]||[])].forEach(v=>u.set(JSON.stringify(v),v)); if(u.size) keep[f]=[...u.values()]; });
+      rm.push(...chk);
+    });
+    if(!rm.length){ alert(skipped?"প্রতিটি গ্রুপে অন্তত একটি প্রশ্ন রাখতে হবে।":"মোছার জন্য কিছু টিক দেওয়া নেই।"); return; }
+    if(!confirm(rm.length+" টি প্রশ্ন Recycle Bin-এ যাবে (পরে Restore করা যাবে)। চালিয়ে যাবেন?")) return;
+    for(const x of rm){ try{ await markQuestionDeleted(x); }catch(e){ alert("❌ বাতিল: "+(e.message||e)); return; } }
+    const ids=new Set(rm.map(x=>x.id)); mcqs=mcqs.filter(q=>!ids.has(q.id)); ids.forEach(i=>selectedIds.delete(i));
+    try{ save(); persistSelectedIdsOnly(); }catch(e){ console.error(e); }
+    if(currentSubject&&currentChapter) renderChapter();
+    m.remove(); alert("✅ "+rm.length+" টি duplicate Recycle Bin-এ পাঠানো হয়েছে।");
+  };
+  scan();
+}
+function injectScanButton(){
+  const ref=$("dataIntegrityBtn"); if(!ref||$("dupScanBtn")) return;
+  const d=document.createElement("div"); d.style.margin="6px 0";
+  d.innerHTML='<button class="light" id="dupScanBtn" type="button">🧹 Bank-এ Duplicate খুঁজুন</button>';
+  d.firstChild.onclick=openDupScan; ref.parentElement.insertAdjacentElement("afterend",d);
+}
+try{ injectPickButtons(); injectScanButton(); }catch(e){ console.warn("V52 init",e); }
+})();
+</script>
 </body>
 </html>
