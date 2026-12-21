@@ -2,6 +2,7 @@
 
 <html lang="bn">
 <head>
+<meta name="ssc-build" content="v58">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com https://www.googleapis.com https://apis.google.com https://content.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net https://unpkg.com https://tessdata.projectnaptha.com https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.firebaseio.com; worker-src 'self' blob:; frame-src 'self' blob: about: https://accounts.google.com https://apis.google.com https://content.googleapis.com https://*.firebaseapp.com https://*.web.app; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -14549,8 +14550,8 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v57</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v57</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v58</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v58</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
@@ -14726,5 +14727,57 @@ html body .paper-pages .page-question-columns.single-col-page .question-column:e
 #printPreviewBody .paper-pages .page-question-columns.single-col-page .question-column:empty,
 #printPreviewScreen .paper-pages .page-question-columns.single-col-page .question-column:empty{display:none!important}
 </style>
+<script>
+/* V58 — অটো-আপডেট: নেট থাকলে অ্যাপ খুললেই সর্বশেষ সংস্করণ আনে (বারবার refresh লাগবে না) */
+(function(){
+"use strict";
+if(!/^https?:$/.test(location.protocol)) return;
+const meta=document.querySelector('meta[name="ssc-build"]'); if(!meta) return;
+const MY=meta.content, KEY="ssc_upd_try";
+if(/[?&]v=/.test(location.search)){ try{ history.replaceState(null,"",location.pathname+location.hash); }catch(e){} }
+const tried=v=>{ try{ return sessionStorage.getItem(KEY)===v; }catch(e){ return false; } };
+const mark=v=>{ try{ sessionStorage.setItem(KEY,v); }catch(e){} };
+async function latestBuild(){
+  const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),8000);
+  try{
+    const r=await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store",signal:ctl.signal,credentials:"same-origin"});
+    if(!r.ok) return null;
+    const m=(await r.text()).match(/<meta\s+name="ssc-build"\s+content="([^"]+)"/);
+    return m?m[1]:null;
+  }catch(e){ return null; } finally{ clearTimeout(t); }
+}
+async function hardUpdate(latest){
+  try{ if(typeof flushMcqsNow==="function") await flushMcqsNow(); }catch(e){}
+  try{ const rs=await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r=>r.unregister())); }catch(e){}
+  try{ if(window.caches){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(e){}
+  try{ await fetch(location.pathname,{cache:"reload"}); if(/\/$/.test(location.pathname)) await fetch(location.pathname+"index.html",{cache:"reload"}); }catch(e){}   /* browser-এর HTTP cache-ও নতুন করা */
+  location.replace(location.pathname+"?v="+encodeURIComponent(latest)+location.hash);
+}
+function banner(latest){
+  if(document.getElementById("sscUpdBanner")) return;
+  const d=document.createElement("div"); d.id="sscUpdBanner";
+  d.style.cssText="position:fixed;left:8px;right:8px;bottom:56px;z-index:100001;background:#1d4ed8;color:#fff;padding:10px 12px;border-radius:12px;display:flex;gap:8px;align-items:center;justify-content:space-between;font:14px sans-serif";
+  const s=document.createElement("span"); s.textContent="🔄 নতুন সংস্করণ ("+latest+") পাওয়া গেছে";
+  const b=document.createElement("button"); b.type="button"; b.textContent="আপডেট করুন"; b.style.cssText="width:auto;margin:0;padding:7px 12px;background:#fff;color:#1d4ed8;border:0;border-radius:8px;font-weight:700";
+  b.onclick=()=>{ b.disabled=true; b.textContent="হচ্ছে…"; hardUpdate(latest); };
+  d.append(s,b); document.body.appendChild(d);
+}
+let busy=false;
+async function check(auto){
+  if(busy||!navigator.onLine) return; busy=true;
+  try{
+    const latest=await latestBuild(); if(!latest||latest===MY) return;
+    if(auto&&!tried(latest)){ mark(latest); try{ alert("🔄 নতুন সংস্করণ পাওয়া গেছে — আপডেট হচ্ছে…"); }catch(e){} await hardUpdate(latest); }
+    else banner(latest);
+  }finally{ busy=false; }
+}
+try{ navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{}); }catch(e){}
+check(true);                                                              /* অ্যাপ খুললেই */
+let hiddenAt=0;
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) hiddenAt=Date.now(); else if(hiddenAt&&Date.now()-hiddenAt>5*60*1000) check(false); });
+window.addEventListener("online",()=>check(false));
+setInterval(()=>check(false),20*60*1000);
+})();
+</script>
 </body>
 </html>
