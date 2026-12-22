@@ -2,7 +2,7 @@
 
 <html lang="bn">
 <head>
-<meta name="ssc-build" content="v61">
+<meta name="ssc-build" content="v63">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com https://www.googleapis.com https://apis.google.com https://content.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net https://unpkg.com https://tessdata.projectnaptha.com https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.firebaseio.com; worker-src 'self' blob:; frame-src 'self' blob: about: https://accounts.google.com https://apis.google.com https://content.googleapis.com https://*.firebaseapp.com https://*.web.app; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -1173,6 +1173,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 <label>Session</label><input id="printProfileSession" placeholder="Session"/>
 <label>Mobile Number</label><input id="printProfileMobile" placeholder="Mobile Number"/>
 <label>শিক্ষকের পরিচয় <span class="small">(Print-এ কীভাবে দেখাবে)</span></label><select id="printIntroMode"><option value="footer">নিচে বিস্তারিত — Name, Dept, University, Session, Mobile</option><option value="watermark">শুধু Watermark — Name ও যা যা লিখবেন (হালকা, কোণাকুনি), নিচে কিছু না</option><option value="none">কিছুই না — কোনো পরিচয় থাকবে না</option></select>
+<label>Watermark কতটা গাঢ় হবে <span class="small">(শুধু "Watermark" নিলে; Printer হালকা ছাপলে "গাঢ়" নিন)</span></label><select id="printWmStrength"><option value="light">হালকা</option><option value="medium" selected>মাঝারি (প্রস্তাবিত)</option><option value="dark">গাঢ়</option></select>
 <button onclick="doPrint()">Print / Save PDF</button>
 <button class="secondary" onclick="closePrint()">Cancel</button>
 </div>
@@ -12107,6 +12108,7 @@ function preparePrint(){
   document.getElementById("printProfileSession").value=profile.session||"";
   document.getElementById("printProfileMobile").value=profile.mobile||"";
   try{ document.getElementById("printIntroMode").value=localStorage.getItem("ssc_print_intro")||(localStorage.getItem("ssc_print_wm")==="1"?"watermark":"footer"); }catch(e){}
+  try{ document.getElementById("printWmStrength").value=localStorage.getItem("ssc_print_wm_strength")||"medium"; }catch(e){}
   document.getElementById("printDialog").classList.remove("hidden");
 }
 function closePrint(){document.getElementById("printDialog").classList.add("hidden");}
@@ -12133,9 +12135,12 @@ async function doPrint(){
   const __wmDet=[["Dept",printProfile.dept],["University",printProfile.university],["Session",printProfile.session],["Mobile",printProfile.mobile]].filter(x=>x[1]).map(x=>x[0]+": "+x[1]);
   if(__introMode==="watermark"&&!__wmName&&!__wmDet.length) alert("Watermark-এর জন্য আগে Name বা তথ্য লিখুন।");
   const __wmOn=__introMode==="watermark"&&(__wmName||__wmDet.length);
+  const __wmStr=(document.getElementById("printWmStrength")||{}).value||"medium";
+  try{ localStorage.setItem("ssc_print_wm_strength",__wmStr); }catch(e){}
+  const __wmCol={light:"#e6e6e6",medium:"#d0d0d0",dark:"#b5b5b5"}[__wmStr]||"#d0d0d0";   /* সলিড ধূসর: transparency-র চেয়ে সব printer-এ নির্ভরযোগ্য */
   const __wmFs=Math.max(8,Math.min(__wmDet.length?16:20,Math.round(150/(Math.max(6,[...__wmName].length)*0.58))));
   const __wmFs2=Math.max(4.5,Math.min(8,Math.round(1500/(Math.max(12,...__wmDet.map(t=>[...t].length))*0.58))/10));
-  const __wmHtml=__wmOn?'<div class="print-watermark" aria-hidden="true">'+(__wmName?'<div class="wm-name" style="font-size:'+__wmFs+'mm">'+esc(__wmName)+'</div>':"")+__wmDet.map(t=>'<div class="wm-d" style="font-size:'+__wmFs2+'mm">'+esc(t)+'</div>').join("")+'</div>':"";
+  const __wmHtml=__wmOn?'<div class="print-watermark" aria-hidden="true" style="color:'+__wmCol+'!important">'+(__wmName?'<div class="wm-name" style="font-size:'+__wmFs+'mm">'+esc(__wmName)+'</div>':"")+__wmDet.map(t=>'<div class="wm-d" style="font-size:'+__wmFs2+'mm">'+esc(t)+'</div>').join("")+'</div>':"";
   if(__introMode!=="footer"){ printProfile.name=printProfile.dept=printProfile.university=printProfile.session=printProfile.mobile=""; }   /* নিচের পরিচয়-ব্লক তখন আসবে না (সংরক্ষিত profile অপরিবর্তিত) */
   const includePrintAnswerBoxes=!!document.getElementById("printAnswerBoxes")?.checked;
   const perPageValue=parseInt(document.getElementById("printQuestionsPerPage")?.value||"20",10);
@@ -14562,8 +14567,8 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v61</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v61</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v63</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v63</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
@@ -14765,25 +14770,39 @@ async function hardUpdate(latest){
   try{ await fetch(location.pathname,{cache:"reload"}); if(/\/$/.test(location.pathname)) await fetch(location.pathname+"index.html",{cache:"reload"}); }catch(e){}   /* browser-এর HTTP cache-ও নতুন করা */
   location.replace(location.pathname+"?v="+encodeURIComponent(latest)+location.hash);
 }
-function banner(latest){
+function banner(latest,act){
   if(document.getElementById("sscUpdBanner")) return;
   const d=document.createElement("div"); d.id="sscUpdBanner";
   d.style.cssText="position:fixed;left:8px;right:8px;bottom:56px;z-index:100001;background:#1d4ed8;color:#fff;padding:10px 12px;border-radius:12px;display:flex;gap:8px;align-items:center;justify-content:space-between;font:14px sans-serif";
   const s=document.createElement("span"); s.textContent="🔄 নতুন সংস্করণ ("+latest+") পাওয়া গেছে";
   const b=document.createElement("button"); b.type="button"; b.textContent="আপডেট করুন"; b.style.cssText="width:auto;margin:0;padding:7px 12px;background:#fff;color:#1d4ed8;border:0;border-radius:8px;font-weight:700";
-  b.onclick=()=>{ b.disabled=true; b.textContent="হচ্ছে…"; hardUpdate(latest); };
+  b.onclick=()=>{ b.disabled=true; b.textContent="হচ্ছে…"; (act||hardUpdate)(latest); };
   d.append(s,b); document.body.appendChild(d);
 }
 let busy=false;
 async function check(auto){
   if(busy||!navigator.onLine) return; busy=true;
+  try{ navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{}); }catch(e){}
   try{
     const latest=await latestBuild(); if(!latest||latest===MY) return;
     if(auto&&!tried(latest)){ mark(latest); try{ alert("🔄 নতুন সংস্করণ পাওয়া গেছে — আপডেট হচ্ছে…"); }catch(e){} await hardUpdate(latest); }
     else banner(latest);
   }finally{ busy=false; }
 }
-try{ navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{}); }catch(e){}
+try{
+  const bootAt=Date.now(), hadCtl=!!navigator.serviceWorker.controller; let ccDone=false;
+  /* নতুন service worker চালু হলে: অ্যাপ এইমাত্র খুললে (২০ সেকেন্ডের মধ্যে) নিজে reload; নইলে কাজ না থামিয়ে নীল banner */
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(!hadCtl||ccDone) return; ccDone=true;
+    const go=()=>location.reload();
+    if(Date.now()-bootAt<20000){ try{ Promise.resolve(typeof flushMcqsNow==="function"?flushMcqsNow():0).then(go,go); }catch(e){ go(); } }
+    else banner("নতুন",go);
+  });
+  navigator.serviceWorker.getRegistration().then(r=>{
+    if(!r) return; r.update(); if(r.waiting) r.waiting.postMessage({type:"SKIP_WAITING"});
+    r.addEventListener("updatefound",()=>{ const w=r.installing; if(w) w.addEventListener("statechange",()=>{ if(w.state==="installed"&&navigator.serviceWorker.controller) w.postMessage({type:"SKIP_WAITING"}); }); });
+  }).catch(()=>{});
+}catch(e){}
 check(true);                                                              /* অ্যাপ খুললেই */
 let hiddenAt=0;
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) hiddenAt=Date.now(); else if(hiddenAt&&Date.now()-hiddenAt>5*60*1000) check(false); });
@@ -14796,7 +14815,7 @@ setInterval(()=>check(false),20*60*1000);
 .paper-page .print-watermark .wm-d{font-weight:700!important;line-height:1.45!important}
 /* V59: Teacher-এর নাম Watermark (পেছনে, হালকা, কোণাকুনি) — লেখার ওপর চাপ ফেলে না */
 .paper-page{position:relative!important;isolation:isolate!important}
-.paper-page .print-watermark{position:absolute!important;left:0!important;right:0!important;top:50%!important;transform:translateY(-50%) rotate(-30deg)!important;text-align:center!important;white-space:nowrap!important;font-weight:800!important;letter-spacing:.04em!important;color:rgba(0,0,0,.09)!important;z-index:-1!important;pointer-events:none!important;user-select:none!important;line-height:1!important;border:0!important;background:none!important}
+.paper-page .print-watermark{position:absolute!important;left:0!important;right:0!important;top:50%!important;transform:translateY(-50%) rotate(-30deg)!important;text-align:center!important;white-space:nowrap!important;font-weight:800!important;letter-spacing:.04em!important;color:#d0d0d0!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;z-index:-1!important;pointer-events:none!important;user-select:none!important;line-height:1!important;border:0!important;background:none!important}
 </style>
 </body>
 </html>
