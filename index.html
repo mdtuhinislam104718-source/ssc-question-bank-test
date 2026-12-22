@@ -2,7 +2,7 @@
 
 <html lang="bn">
 <head>
-<meta name="ssc-build" content="v63">
+<meta name="ssc-build" content="v64">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com https://www.googleapis.com https://apis.google.com https://content.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net https://unpkg.com https://tessdata.projectnaptha.com https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.firebaseio.com; worker-src 'self' blob:; frame-src 'self' blob: about: https://accounts.google.com https://apis.google.com https://content.googleapis.com https://*.firebaseapp.com https://*.web.app; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -12137,7 +12137,7 @@ async function doPrint(){
   const __wmOn=__introMode==="watermark"&&(__wmName||__wmDet.length);
   const __wmStr=(document.getElementById("printWmStrength")||{}).value||"medium";
   try{ localStorage.setItem("ssc_print_wm_strength",__wmStr); }catch(e){}
-  const __wmCol={light:"#e6e6e6",medium:"#d0d0d0",dark:"#b5b5b5"}[__wmStr]||"#d0d0d0";   /* সলিড ধূসর: transparency-র চেয়ে সব printer-এ নির্ভরযোগ্য */
+  const __wmCol={light:"rgba(0,0,0,.10)",medium:"rgba(0,0,0,.18)",dark:"rgba(0,0,0,.28)"}[__wmStr]||"rgba(0,0,0,.18)";   /* লেখার ওপরে হালকা স্বচ্ছ কালো: heading-এর background-এও ঢাকা পড়ে না, কালো লেখা কালোই থাকে */
   const __wmFs=Math.max(8,Math.min(__wmDet.length?16:20,Math.round(150/(Math.max(6,[...__wmName].length)*0.58))));
   const __wmFs2=Math.max(4.5,Math.min(8,Math.round(1500/(Math.max(12,...__wmDet.map(t=>[...t].length))*0.58))/10));
   const __wmHtml=__wmOn?'<div class="print-watermark" aria-hidden="true" style="color:'+__wmCol+'!important">'+(__wmName?'<div class="wm-name" style="font-size:'+__wmFs+'mm">'+esc(__wmName)+'</div>':"")+__wmDet.map(t=>'<div class="wm-d" style="font-size:'+__wmFs2+'mm">'+esc(t)+'</div>').join("")+'</div>':"";
@@ -14567,8 +14567,8 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v63</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v63</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v64</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v64</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
@@ -14815,7 +14815,7 @@ setInterval(()=>check(false),20*60*1000);
 .paper-page .print-watermark .wm-d{font-weight:700!important;line-height:1.45!important}
 /* V59: Teacher-এর নাম Watermark (পেছনে, হালকা, কোণাকুনি) — লেখার ওপর চাপ ফেলে না */
 .paper-page{position:relative!important;isolation:isolate!important}
-.paper-page .print-watermark{position:absolute!important;left:0!important;right:0!important;top:50%!important;transform:translateY(-50%) rotate(-30deg)!important;text-align:center!important;white-space:nowrap!important;font-weight:800!important;letter-spacing:.04em!important;color:#d0d0d0!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;z-index:-1!important;pointer-events:none!important;user-select:none!important;line-height:1!important;border:0!important;background:none!important}
+.paper-page .print-watermark{position:absolute!important;left:0!important;right:0!important;top:50%!important;transform:translateY(-50%) rotate(-30deg)!important;text-align:center!important;white-space:nowrap!important;font-weight:800!important;letter-spacing:.04em!important;color:rgba(0,0,0,.18)!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;z-index:20!important;pointer-events:none!important;user-select:none!important;line-height:1!important;border:0!important;background:none!important}
 </style>
 </body>
 </html>
