@@ -2,7 +2,7 @@
 
 <html lang="bn">
 <head>
-<meta name="ssc-build" content="v66">
+<meta name="ssc-build" content="v67">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com https://www.googleapis.com https://apis.google.com https://content.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net https://unpkg.com https://tessdata.projectnaptha.com https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.firebaseio.com; worker-src 'self' blob:; frame-src 'self' blob: about: https://accounts.google.com https://apis.google.com https://content.googleapis.com https://*.firebaseapp.com https://*.web.app; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -5116,7 +5116,7 @@ function saveBulkQuestionText(){
   enriched.detectedBoards=boards;
   if(!Array.isArray(enriched.detectedSchools)) enriched.detectedSchools=[];
   if(!Array.isArray(enriched.detectedTopics)) enriched.detectedTopics=[];
-  if(curTopicV7) enriched.detectedTopics=[...new Set([...enriched.detectedTopics,curTopicV7])];
+  if(curTopicV7){ const _tn=String(curTopicV7).replace(/\*\*|__/g,"").replace(/^\s*#{1,6}\s*/,"").trim(); if(_tn) enriched.detectedTopics=[...new Set([...enriched.detectedTopics,_tn])]; }   /* V67: ## ও ** চিহ্ন Topic-এর নামে ঢুকবে না */
   drafts.push(enriched);
  };
  for(let bi=0;bi<blocks.length;bi++){
@@ -5155,8 +5155,11 @@ function saveBulkQuestionText(){
     rawLines.shift();
     continue;
    }
-   if(/^(?:সাধারণ\s*বহুনির্বাচনি|অনুশীলন|অনুশীলনী|পাঠ্যবইয়ের|পাঠ্যবইয়ের|বহুপদী|অভিন্ন\s*তথ্য|অধিকতর|বোর্ড\s*প্রশ্ন|বহুনির্বাচনি|বহু\s*নির্বাচনি|সৃজনশীল)/iu.test(l0) && l0.length < 100 && !/[?？]/.test(l0)){
-    const cleanHead = l0.replace(/^[•■▪●◆▶►※★\s]+/, '').trim();
+    /* V67: যেকোনো শব্দ দিয়ে শুরু হওয়া "... বহুনির্বাচনি প্রশ্ন ও উত্তর" শিরোনামও (যেমন "মাস্টার ট্রেইনার প্যানেল কর্তৃক নির্বাচিত সাধারণ বহুনির্বাচনি প্রশ্ন ও উত্তর") নতুন Topic — আগে শুধু নির্দিষ্ট শব্দ দিয়ে শুরু হলে ধরা পড়ত, তাই প্রশ্ন আগের Topic-এই থেকে যেত */
+    const _l0c=l0.replace(/\*\*|__/g,'').replace(/^\s*#{1,6}\s*/,'').trim();
+    const _titleEnd=/(?:বহুনির্বাচনি|বহু\s*নির্বাচনি|নৈর্ব্যক্তিক)\s*প্রশ্ন(?:\s*(?:ও|এবং)\s*উত্তর)?\s*[:：]?\s*$/iu.test(_l0c) && !/^[০-৯0-9]{1,4}\s*[.।)]/.test(_l0c);
+    if((/^(?:সাধারণ\s*বহুনির্বাচনি|অনুশীলন|অনুশীলনী|পাঠ্যবইয়ের|পাঠ্যবইয়ের|বহুপদী|অভিন্ন\s*তথ্য|অধিকতর|বোর্ড\s*প্রশ্ন|বহুনির্বাচনি|বহু\s*নির্বাচনি|সৃজনশীল)/iu.test(l0) || _titleEnd) && l0.length < 100 && !/[?？]/.test(l0)){
+    const cleanHead = _l0c.replace(/^[•■▪●◆▶►※★\s]+/, '').trim();
     const isSkipOnlyHead = /^(?:অনুশীলনী|অনুশীলন\s*\(|বহুনির্বাচনি\s*প্রশ্ন|বহু\s*নির্বাচনি\s*প্রশ্ন|সৃজনশীল\s*প্রশ্ন)/iu.test(cleanHead);
     if(cleanHead && !isSkipOnlyHead) curTopicV7 = cleanHead;
     rawLines.shift();
@@ -14609,8 +14612,8 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v66</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v66</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v67</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v67</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
