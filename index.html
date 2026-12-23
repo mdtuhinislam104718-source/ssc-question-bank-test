@@ -2,7 +2,7 @@
 
 <html lang="bn">
 <head>
-<meta name="ssc-build" content="v65">
+<meta name="ssc-build" content="v66">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com https://www.googleapis.com https://apis.google.com https://content.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net https://unpkg.com https://tessdata.projectnaptha.com https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.firebaseio.com; worker-src 'self' blob:; frame-src 'self' blob: about: https://accounts.google.com https://apis.google.com https://content.googleapis.com https://*.firebaseapp.com https://*.web.app; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -2818,7 +2818,7 @@ function renderQuestionBlock(x,i,numberOffset=0){
   }
   const schoolRefs=(Array.isArray(x.schools)?x.schools:[]).map(v=>String(v||"").trim()).filter(Boolean);
   const sourceRefs=[...new Set([...combinedRefs,...schoolRefs].filter(Boolean))];
-  const sourceReference=sourceRefs.length?`<div class="bank-source-reference">${sourceRefs.map(esc).join(", ")}</div>`:"";
+  const sourceReference=(sourceRefs.length&&!(x.type!=="cq"&&getRealStimulus(x.stimulus)))?`<div class="bank-source-reference">${sourceRefs.map(esc).join(", ")}</div>`:"";
   return `<div class="mcq ${selectedIds.has(x.id)?'selected':''}" data-question-id="${escAttr(pid)}">
     <div class="selectLine">
       <input type="checkbox" ${selectedIds.has(x.id)?'checked':''} onchange="toggle(${x.id},this.checked)">
@@ -3353,9 +3353,51 @@ function migrateCqImages(rows){
   if(n){ try{ save(); }catch(e){} }
   return n;
 }
+/* V66: একই উদ্দীপকের সব প্রশ্নের Board/Year/School এক — যেকোনো একটিতে থাকলে সবগুলোতে বসে; উদ্দীপকের শিরোনামে একবার দেখায়; Board/Year filter করলে উদ্দীপক সহ সব প্রশ্ন আসে */
+function syncStimulusMeta(rows){
+  let changed=0;
+  try{
+    rows=Array.isArray(rows)?rows:[];
+    if(!rows.some(x=>x&&x.type!=="cq"&&getRealStimulus(x.stimulus))) return 0;
+    const arr=v=>Array.isArray(v)?v:[];
+    groupMCQsByStimulus(rows).forEach(g=>{
+      if(!g.stimulus||!g.items) return;
+      const items=g.items.filter(x=>x&&x.type!=="cq"); if(items.length<2) return;
+      const ex=[...new Set(items.flatMap(x=>arr(x.exams)).filter(Boolean))], sc=[...new Set(items.flatMap(x=>arr(x.schools)).filter(Boolean))];
+      if(!ex.length&&!sc.length) return;
+      items.forEach(it=>{
+        const o=getQuestionById(it.id); if(!o) return;
+        const ne=[...new Set([...arr(o.exams),...ex])], ns=[...new Set([...arr(o.schools),...sc])];
+        if(ne.length!==arr(o.exams).length){ o.exams=ne; changed++; }
+        if(ns.length!==arr(o.schools).length){ o.schools=ns; changed++; }
+      });
+    });
+    if(changed){ try{ save(); }catch(e){} }
+  }catch(e){ console.warn("syncStimulusMeta",e); }
+  return changed;
+}
+function __refsOf(list){
+  const arr=v=>Array.isArray(v)?v:[];
+  const raws=[...new Set(list.flatMap(x=>arr(x.exams)).map(v=>String(v||"").trim()).filter(Boolean))];
+  const hasYear=v=>/(?:^|\D)(?:20\d{2}|\d{2})(?=\D|$)/.test(v);
+  const compact=v=>{ const m=v.match(/(?:^|\D)(20\d{2}|\d{2})(?=\D|$)/); const year=m?m[1].slice(-2):""; const board=v.replace(/(?:^|\D)(?:20\d{2}|\d{2})(?=\D|$)/g," ").replace(/[-,:;·]/g," ").replace(/\s+/g," ").trim(); const sb=board?boardShortName(board):""; return [sb,year].filter(Boolean).join("-")||v; };
+  const years=raws.map(v=>v.match(/^(?:20)?(\d{2})$/)).filter(Boolean).map(m=>m[1]);
+  const boardOnly=raws.filter(v=>!hasYear(v));
+  const comb=raws.filter(v=>hasYear(v)&&!(/^(?:20)?\d{2}$/.test(v)&&raws.some(b=>!hasYear(b)))).map(compact);
+  if(years.length&&boardOnly.length){ years.forEach(y=>boardOnly.forEach(b=>{ const s=boardShortName(b); if(s) comb.push(s+"-"+y); })); }
+  else if(years.length&&!boardOnly.length&&!comb.length) comb.push(...years);
+  else if(!years.length&&boardOnly.length&&!comb.length) comb.push(...boardOnly.map(boardShortName));
+  const schools=list.flatMap(x=>arr(x.schools)).map(v=>String(v||"").trim()).filter(Boolean);
+  return [...new Set([...comb,...schools].filter(Boolean))];
+}
+function __stimRefHtml(items){
+  const refs=__refsOf((items||[]).filter(Boolean)); if(!refs.length) return "";
+  return '<span class="stim-ref" style="display:inline-block;background:#e0ecff;color:#1d4ed8;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin:0 6px">'+refs.map(esc).join(", ")+'</span>';
+}
 function renderChapter(){
   try{ if(currentSubject&&currentChapter) migrateCqImages(getChapterQuestions(currentSubject,currentChapter)); }catch(e){}
   try{ if(currentSubject&&currentChapter) syncStimulusCitations(getChapterQuestions(currentSubject,currentChapter)); }catch(e){}
+  try{ if(currentSubject&&currentChapter) syncStimulusMeta(getChapterQuestions(currentSubject,currentChapter)); }catch(e){}
   const __a=__chapScrollCapture();
   __renderChapterCore();
   __chapScrollRestore(__a);
@@ -3384,7 +3426,7 @@ function __renderChapterCore(){
     const stimItem=group.items?.find(x=>x.stimulusImage)||group.items?.[0];
     const stimPid=stimItem?String(stimItem.id):"";
     const isCqOnlyGroup=group.items?.every(x=>(x.type||"mcq")==="cq");
-    const stem=(group.stimulus && !isCqOnlyGroup)?`<div class="stem-box"><div class="stem-title"><span>উদ্দীপক${getStimulusDisplayLabel(group.stimulus,data)}</span><button type="button" class="light stimulusEditBtn" onclick='event.preventDefault();event.stopPropagation();openMainStimulusEdit(${JSON.stringify(group.stimulus)})'>✏️ সংশোধন</button>${stimPid?`<div class="imageMenuWrap">
+    const stem=(group.stimulus && !isCqOnlyGroup)?`<div class="stem-box"><div class="stem-title"><span>উদ্দীপক${getStimulusDisplayLabel(group.stimulus,data)}</span>${__stimRefHtml(group.items)}<button type="button" class="light stimulusEditBtn" onclick='event.preventDefault();event.stopPropagation();openMainStimulusEdit(${JSON.stringify(group.stimulus)})'>✏️ সংশোধন</button>${stimPid?`<div class="imageMenuWrap">
   <button type="button" class="imageAddBox" onclick="event.preventDefault();event.stopPropagation();toggleImageMenu('stimImageMenu_${stimPid}')">🖼️ Image Add</button>
   ${stimItem?.stimulusImage?`<button type="button" class="imageRemoveBox" onclick="event.preventDefault();event.stopPropagation();removeStimulusPhoto(${stimItem.id})">✕ Remove Photo</button>`:""}
   <div id="stimImageMenu_${stimPid}" class="imageMenu hidden">
@@ -14567,8 +14609,8 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v65</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v65</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v66</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v66</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
