@@ -2,12 +2,12 @@
 
 <html lang="bn">
 <head>
-<meta name="ssc-build" content="v71">
+<meta name="ssc-build" content="v73">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com https://www.googleapis.com https://apis.google.com https://content.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net https://unpkg.com https://tessdata.projectnaptha.com https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.firebaseio.com; worker-src 'self' blob:; frame-src 'self' blob: about: https://accounts.google.com https://apis.google.com https://content.googleapis.com https://*.firebaseapp.com https://*.web.app; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="SSC Question Bank — MCQ, SQ, অনুধাবনমূলক ও CQ">
+<meta name="description" content="Question Bank — MCQ, SQ, অনুধাবনমূলক ও CQ">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -26,7 +26,7 @@ const GEMINI_MODELS={main:"gemini-3.8-flash",lite:"gemini-3.5-flash-lite",lite2:
 window.__allCss=function(){var o=[];for(var i=0;i<document.styleSheets.length;i++){try{o.push(Array.prototype.map.call(document.styleSheets[i].cssRules,function(r){return r.cssText}).join("\n"))}catch(e){}}return o.join("\n")};
 
 </script>
-<title>SSC Question Bank — MCQ, SQ, অনুধাবনমূলক ও CQ</title>
+<title>Question Bank — MCQ, SQ, অনুধাবনমূলক ও CQ</title>
 <style>
 /* Consolidated module: 01-foundation.css */
 
@@ -203,7 +203,7 @@ button.activeSelectionBtn{background:#176b36!important;color:#fff!important;bord
 <script async="" defer="" src="https://accounts.google.com/gsi/client"></script>
 <meta content="yes" name="mobile-web-app-capable"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/>
-<meta content="SSC MCQ Bank" name="apple-mobile-web-app-title"/>
+<meta content="Question Bank" name="apple-mobile-web-app-title"/>
 
 <link href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" rel="stylesheet"/>
 <script defer="" src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
@@ -698,7 +698,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 <div id="authGateModal" style="position:fixed;inset:0;z-index:999999;background:linear-gradient(135deg,#1b467a 0%,#245a9b 55%,#316fb8 100%);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto">
   <div style="background:#fff;width:min(420px,100%);border-radius:18px;padding:24px 20px;box-shadow:0 16px 42px rgba(0,0,0,.28);text-align:center">
     <div style="font-size:38px;margin-bottom:6px">🔐</div>
-    <h2 style="margin:0 0 4px;color:#1d4b82;font-size:22px">SSC Question Bank</h2>
+    <h2 style="margin:0 0 4px;color:#1d4b82;font-size:22px">Question Bank</h2>
     <div class="small" style="margin-bottom:16px;color:#475569">যেকোনো ফোন থেকে আপনার সংরক্ষিত প্রশ্ন ও ছবি পেতে অনুমোদিত Gmail দিয়ে লগইন করুন</div>
     <div id="authGateStatus" style="margin:0 0 12px;padding:9px 10px;border-radius:9px;background:#f1f6fc;border:1px solid #cbdcf2;font-size:13px;color:#23456b">⏳ সার্ভারের সাথে সংযোগ যাচাই হচ্ছে...</div>
     <input id="authGateEmail" type="text" inputmode="text" autocapitalize="none" autocomplete="username" placeholder="User ID" style="width:100%;margin:0 0 8px;box-sizing:border-box">
@@ -712,8 +712,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   </div>
 </div>
 <header>
-<h2>SSC MCQ Question Bank</h2>
-<div style="font-size:13px;margin-top:4px">Offline MCQ Bank • Backup • Print / PDF</div>
+<h2>Question Bank</h2>
+<div style="font-size:13px;margin-top:4px">Offline Question Bank • Backup • Print / PDF</div>
 <div style="font-size:13px;margin-top:3px">Subject নির্বাচন করুন → Chapter নির্বাচন করুন → MCQ / SQ / অনুধাবনমূলক / CQ যোগ করুন</div>
 </header>
 <div class="sticky hidden" id="stickyBar">
@@ -1139,7 +1139,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 <div class="modal hidden" id="printDialog">
 <div class="modalBox">
 <h3>Question Paper-এর তথ্য</h3>
-<label>Title</label><input id="printTitle" value="SSC Model Test"/>
+<label>Title</label><input id="printTitle" value="Model Test"/>
 <label>Subject</label><input id="printSubject"/>
 <label>Chapter</label><input id="printChapter"/>
 <div id="printMarkDistWrap" style="margin:8px 0;padding:10px;border:1px solid #cbd8e8;border-radius:10px;background:#f7faff">
@@ -6842,8 +6842,8 @@ function ocrMcqTabTypeRule(){
 function ocrBuildNonMcqPrompt(base){
   const names={cq:"সৃজনশীল প্রশ্ন (CQ)",sq:"সংক্ষিপ্ত প্রশ্ন (SQ)",understanding:"অনুধাবনমূলক প্রশ্ন"};
   const head=base
-    ? `এই ছবিটি SSC ${names[base]}-এর একটি পৃষ্ঠা/স্ক্রিনশট। প্রতিটি প্রশ্ন আলাদা করে পড়ো।`
-    : `এই ছবিটি SSC প্রশ্নব্যাংকের একটি পৃষ্ঠা/স্ক্রিনশট। এতে MCQ, সৃজনশীল (CQ), সংক্ষিপ্ত (SQ) বা অনুধাবনমূলক প্রশ্ন থাকতে পারে। প্রতিটি প্রশ্ন আলাদা করে পড়ো।`;
+    ? `এই ছবিটি ${names[base]}-এর একটি পৃষ্ঠা/স্ক্রিনশট। প্রতিটি প্রশ্ন আলাদা করে পড়ো।`
+    : `এই ছবিটি প্রশ্নব্যাংকের একটি পৃষ্ঠা/স্ক্রিনশট। এতে MCQ, সৃজনশীল (CQ), সংক্ষিপ্ত (SQ) বা অনুধাবনমূলক প্রশ্ন থাকতে পারে। প্রতিটি প্রশ্ন আলাদা করে পড়ো।`;
   const typeRule=base
     ? `ডিফল্ট ধরন: "${base}"। ছবির সব প্রশ্ন এই ধরনের ছাঁচে বসাবে — দেখতে অন্য ধরনের মতো লাগলেও। শুধু যদি ছবির কোনো অংশের নিজস্ব শিরোনাম/topic heading স্পষ্টভাবে অন্য ধরন বলে (যেমন “বহুনির্বাচনি প্রশ্ন”, “সৃজনশীল প্রশ্ন”, “সংক্ষিপ্ত/জ্ঞানমূলক প্রশ্ন (ক নম্বর)”, “অনুধাবনমূলক প্রশ্ন (খ নম্বর)”), তবে শুধু সেই অংশের প্রশ্নে সেই ধরন বসাবে এবং qtype-এ সেটি লিখবে। heading না থাকলে qtype = "" রাখবে।`
     : `ডিফল্ট ধরন নেই। প্রতিটি প্রশ্নের ধরন নিজে ঠিক করে qtype-এ বাধ্যতামূলক লিখবে: ছবির অংশের শিরোনাম/heading ("বহুনির্বাচনি", "সৃজনশীল", "সংক্ষিপ্ত/জ্ঞানমূলক", "অনুধাবনমূলক") থাকলে সেটিই; heading না থাকলে গঠন দেখে — ৪টি option থাকলে "mcq"; উদ্দীপক + (ক)(খ)(গ)(ঘ) অংশ থাকলে "cq"; এছাড়া একক প্রশ্ন হলে "sq"।`;
@@ -9210,7 +9210,7 @@ async function addOCRToChapter(){
   alert("মোট Tick: "+chosen.length+" টি → "+added+" টি নতুন "+__lbl+" যোগ হয়েছে।" + (mergedSame?`\nℹ️ ${mergedSame} টি প্রশ্ন একই paste-এ আগেই এসেছে, তাই আলাদা কপি না করে মিলিয়ে নেওয়া হয়েছে।`:"") + (incompleteChosen.length?`\n⚠ ${incompleteChosen.length} টি অসম্পূর্ণ ${__lbl} বাদ গেছে।`:"") + (attachedToExisting?`\nℹ️ ${attachedToExisting} টি আগে থাকা MCQ-তে বিভাগ যুক্ত হয়েছে; নতুন কপি তৈরি হয়নি।`:"") + (skipped?`\nℹ️ একই Import পেজের ${skipped} টি duplicate প্রশ্ন আপনার সিদ্ধান্ত অনুযায়ী বাদ দেওয়া হয়েছে।`:""));
 }
 async function parseTextWithAI(text,key){
-  const prompt=`তুমি SSC MCQ copied text-এর exact formatter। নিচের TEXT-এ যতগুলো MCQ block আছে, সবগুলো আলাদা করে ফেরত দাও। প্রশ্ন নম্বর না থাকলেও একটি আলাদা Question + তার options থাকলে সেটিকে MCQ হিসেবে ধরবে। যদি ১০টি প্রশ্ন থাকে, ১০টি object দিতে হবে—একটিও merge, skip বা combine করবে না।
+  const prompt=`তুমি MCQ copied text-এর exact formatter। নিচের TEXT-এ যতগুলো MCQ block আছে, সবগুলো আলাদা করে ফেরত দাও। প্রশ্ন নম্বর না থাকলেও একটি আলাদা Question + তার options থাকলে সেটিকে MCQ হিসেবে ধরবে। যদি ১০টি প্রশ্ন থাকে, ১০টি object দিতে হবে—একটিও merge, skip বা combine করবে না।
 
 কঠোর নিয়ম:
 1) প্রতিটি numbered question (যেমন 1., 2., 3. অথবা ১., ২., ৩.) আলাদা MCQ। একটি প্রশ্নের option কখনো পরের প্রশ্নের option-এর সঙ্গে মিশাবে না।
@@ -10980,9 +10980,9 @@ function extractMcqJson(text){
 async function geminiImageToMcqsOne(blob,key,onProgress,mimeOverride="",model=GEMINI_MODELS.lite){
   const data=await blobToBase64(blob);
   const mime=mimeOverride || ((blob?.type&&/^image\//.test(blob.type))?blob.type:"image/jpeg");
-  let docTypeLabel = "SSC MCQ-এর একটি পৃষ্ঠা/স্ক্রিনশট। ছবির সব MCQ আলাদা করে পড়ো।";
-  if(activeQuestionType === "cq") docTypeLabel = "SSC সৃজনশীল প্রশ্ন (CQ)-এর পৃষ্ঠা/স্ক্রিনশট। প্রতিটি সৃজনশীল প্রশ্ন (উদ্দীপক এবং ক, খ, গ, ঘ অংশ) আলাদা করে পড়ো।";
-  else if(activeQuestionType === "sq" || activeQuestionType === "understanding") docTypeLabel = "SSC সংক্ষিপ্ত/অনুধাবনমূলক প্রশ্নের পৃষ্ঠা/স্ক্রিনশট। প্রতিটি প্রশ্ন ও তার উত্তর আলাদা করে পড়ো।";
+  let docTypeLabel = "MCQ-এর একটি পৃষ্ঠা/স্ক্রিনশট। ছবির সব MCQ আলাদা করে পড়ো।";
+  if(activeQuestionType === "cq") docTypeLabel = "সৃজনশীল প্রশ্ন (CQ)-এর পৃষ্ঠা/স্ক্রিনশট। প্রতিটি সৃজনশীল প্রশ্ন (উদ্দীপক এবং ক, খ, গ, ঘ অংশ) আলাদা করে পড়ো।";
+  else if(activeQuestionType === "sq" || activeQuestionType === "understanding") docTypeLabel = "সংক্ষিপ্ত/অনুধাবনমূলক প্রশ্নের পৃষ্ঠা/স্ক্রিনশট। প্রতিটি প্রশ্ন ও তার উত্তর আলাদা করে পড়ো।";
   const mcqPrompt = `এই ছবিটি ${docTypeLabel}
 
 অত্যন্ত গুরুত্বপূর্ণ নিয়ম:
@@ -12189,7 +12189,7 @@ function preparePrint(){
   recalcPrintMarks();
 
   document.getElementById("printTime").value="";
-  document.getElementById("printTitle").value="SSC Model Test";
+  document.getElementById("printTitle").value="Model Test";
   document.getElementById("printProfileName").value=profile.name||"";
   document.getElementById("printProfileDept").value=profile.dept||"";
   document.getElementById("printProfileUniversity").value=profile.university||"";
@@ -12203,7 +12203,7 @@ function closePrint(){document.getElementById("printDialog").classList.add("hidd
 async function doPrint(){
   const data=addDisplayNumbers(getSelectionViewData());
   if(!data.length){alert("আগে MCQ select করুন।");closePrint();return;}
-  const title=document.getElementById("printTitle").value.trim()||"SSC Model Test";
+  const title=document.getElementById("printTitle").value.trim()||"Model Test";
   const subject=document.getElementById("printSubject").value.trim();
   const chapter=document.getElementById("printChapter").value.trim();
   const marks=document.getElementById("printMarks").value.trim()||data.length;
@@ -12593,7 +12593,7 @@ async function printDirectNow(){
 
 function closePrintPreview(){document.getElementById("printPreviewScreen").style.display="none";}
 function printFromPreview(){
-  const title=(document.getElementById("printTitle")?.value?.trim()||"SSC Model Test");
+  const title=(document.getElementById("printTitle")?.value?.trim()||"Model Test");
   const body=document.getElementById("printPreviewBody")?.innerHTML||"";
   // Open a real browser page from the user's tap. On Android Chrome this is
   // more reliable than trying to invoke print while a fixed overlay is open.
@@ -14655,8 +14655,8 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v71</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v71</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v73</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v73</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
