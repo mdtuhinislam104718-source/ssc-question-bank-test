@@ -2,7 +2,7 @@
 
 <html lang="bn">
 <head>
-<meta name="ssc-build" content="v68">
+<meta name="ssc-build" content="v69">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com https://www.googleapis.com https://apis.google.com https://content.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net https://unpkg.com https://tessdata.projectnaptha.com https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.firebaseio.com; worker-src 'self' blob:; frame-src 'self' blob: about: https://accounts.google.com https://apis.google.com https://content.googleapis.com https://*.firebaseapp.com https://*.web.app; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -2620,10 +2620,21 @@ function groupMCQsByStimulus(data){
     g.firstIndex=Math.min(g.firstIndex,idx);
   };
 
+  // V70: নির্দেশনার সব নম্বরের প্রশ্ন যদি পাওয়া যায়, তাহলে বাইরের নম্বরের প্রশ্ন (যেমন ৪ ও ৫-এর উদ্দীপকে ৬–১৭) গ্রুপে ঢুকবে না
+  defs.forEach(d=>{
+    if(d.bound||!d.targets.length)return;
+    const have=new Set();
+    rows.forEach((x,idx)=>{
+      const own=getRealStimulus(x?.stimulus);
+      if(own&&(stimulusGroupKey(own)||own.replace(/\s+/g,' ').trim())===d.key) have.add(sourceNumOf(x,idx));
+    });
+    d.complete=d.targets.every(t=>have.has(t));
+  });
+
   rows.forEach((x,idx)=>{
-    const own=getRealStimulus(x?.stimulus);
+    let own=getRealStimulus(x?.stimulus);
     const n=sourceNumOf(x,idx);
-    let def=null;
+    let def=null, stray=false;
 
     // Explicit stimulus on this row: use its own target-aware definition.
     if(own){
@@ -2636,13 +2647,14 @@ function groupMCQsByStimulus(data){
       // questions belong to this stimulus. Never compare against the temporary
       // Selected MCQ serial number.
       if(ownDef){
-        def=ownDef;
+        if(ownDef.complete && n!=null && !ownDef.targets.includes(n)) stray=true;
+        else def=ownDef;
       }
     }
 
     // Missing stimulus field: recover ONLY by an explicit target question
     // number. Never copy a stimulus merely because the row is nearby.
-    if(!def && n!=null){
+    if(!def && !stray && n!=null){
       def=defs.find(d=>!d.bound && d.targets.length && d.targets.includes(n) && nearStimulus(d,idx)) || null;
     }
 
@@ -2654,7 +2666,7 @@ function groupMCQsByStimulus(data){
     }else{
       // Ordinary MCQ: always its own box/group. It can never be swallowed by
       // the previous stimulus group.
-      add('plain:'+idx,'',{...x,__rowIdx:idx},idx);
+      add('plain:'+idx,'',stray?{...x,__rowIdx:idx,stimulus:'',stimulusImage:''}:{...x,__rowIdx:idx},idx);
     }
   });
 
@@ -2818,7 +2830,7 @@ function renderQuestionBlock(x,i,numberOffset=0){
   }
   const schoolRefs=(Array.isArray(x.schools)?x.schools:[]).map(v=>String(v||"").trim()).filter(Boolean);
   const sourceRefs=[...new Set([...combinedRefs,...schoolRefs].filter(Boolean))];
-  const sourceReference=(sourceRefs.length&&!(x.type!=="cq"&&getRealStimulus(x.stimulus)))?`<div class="bank-source-reference">${sourceRefs.map(esc).join(", ")}</div>`:"";
+  const sourceReference=(sourceRefs.length&&!(x.type!=="cq"&&getRealStimulus(x.stimulus)&&__stimGroupSize(x)<=8))?`<div class="bank-source-reference">${sourceRefs.map(esc).join(", ")}</div>`:"";
   return `<div class="mcq ${selectedIds.has(x.id)?'selected':''}" data-question-id="${escAttr(pid)}">
     <div class="selectLine">
       <input type="checkbox" ${selectedIds.has(x.id)?'checked':''} onchange="toggle(${x.id},this.checked)">
@@ -3354,7 +3366,19 @@ function migrateCqImages(rows){
   return n;
 }
 /* V66: একই উদ্দীপকের সব প্রশ্নের Board/Year/School এক — যেকোনো একটিতে থাকলে সবগুলোতে বসে; উদ্দীপকের শিরোনামে একবার দেখায়; Board/Year filter করলে উদ্দীপক সহ সব প্রশ্ন আসে */
+let __stimSizeCache=null;
+function __stimGroupSize(x){
+  if(!__stimSizeCache){ __stimSizeCache=new Map(); try{ (getChapterQuestions(currentSubject,currentChapter)||[]).forEach(m=>{ if(m&&m.stimulus) __stimSizeCache.set(m.stimulus,(__stimSizeCache.get(m.stimulus)||0)+1); }); }catch(e){} }
+  return __stimSizeCache.get(x.stimulus)||1;
+}
+function __stimLooksBroken(g){   /* V69: গ্রুপ অস্বাভাবিক বড়, বা উদ্দীপকে লেখা প্রশ্ন-সংখ্যার চেয়ে বেশি প্রশ্ন জুড়ে আছে → Board/School ছড়াবে না, দেখাবেও না */
+  const n=(g.items||[]).filter(x=>x&&x.type!=="cq").length;
+  if(n>8) return true;
+  try{ const m=String(g.stimulus||"").match(/(?:নং\s*প্রশ্ন|প্রশ্ন(?:গুলো|সমূহ)?(?:র|ের)?\s*উত্তর\s*(?:দাও|দিন|লেখ|কর))/u); if(m){ const d=__stimNumsV46(String(g.stimulus).slice(0,m.index)); if(d.set&&d.set.size>0&&n>d.set.size) return true; } }catch(e){}
+  return false;
+}
 function syncStimulusMeta(rows){
+  __stimSizeCache=null;
   let changed=0;
   try{
     rows=Array.isArray(rows)?rows:[];
@@ -3363,6 +3387,7 @@ function syncStimulusMeta(rows){
     groupMCQsByStimulus(rows).forEach(g=>{
       if(!g.stimulus||!g.items) return;
       const items=g.items.filter(x=>x&&x.type!=="cq"); if(items.length<2) return;
+      if(__stimLooksBroken(g)) return;
       const ex=[...new Set(items.flatMap(x=>arr(x.exams)).filter(Boolean))], sc=[...new Set(items.flatMap(x=>arr(x.schools)).filter(Boolean))];
       if(!ex.length&&!sc.length) return;
       items.forEach(it=>{
@@ -3391,6 +3416,7 @@ function __refsOf(list){
   return [...new Set([...comb,...schools].filter(Boolean))];
 }
 function __stimRefHtml(items){
+  if((items||[]).filter(x=>x&&x.type!=="cq").length>8) return "";
   const refs=__refsOf((items||[]).filter(Boolean)); if(!refs.length) return "";
   return '<span class="stim-ref" style="display:inline-block;background:#e0ecff;color:#1d4ed8;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin:0 6px">'+refs.map(esc).join(", ")+'</span>';
 }
@@ -5068,11 +5094,20 @@ function fixUnnumberedMcqText(raw){
 
 /* V46: উদ্দীপকের নম্বর ও পরিষ্কার লেখা */
 function __stimNumsV46(pre){
- const ns=(String(pre).match(/[০-৯0-9]{1,4}/g)||[]).map(x=>parseInt(String(x).replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d)),10)).filter(n=>n>0);
- if(!ns.length) return {set:null,max:0};
- const set=new Set();
- if(/[–—-]|থেকে|হতে/u.test(pre)&&ns.length>=2){ for(let k=Math.min(ns[0],ns[1]);k<=Math.max(ns[0],ns[1]);k++) set.add(k); } else ns.forEach(k=>set.add(k));
- return {set,max:Math.max(...set)};
+  const toN=x=>parseInt(String(x).replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d)),10);
+  let p=String(pre||"");
+  /* V69: "চিত্র (৫.১৭, h = 0.2 m)"-এর ৫.১৭/০.২ প্রশ্নের নম্বর নয় — আগে এগুলো মিলে "৫ থেকে ১৭" range হয়ে ১৪টি প্রশ্ন উদ্দীপকের সাথে জুড়ে যেত।
+     ১) বন্ধ বন্ধনীর ভেতরে সংখ্যা/ও/এবং/থেকে ছাড়া কিছু থাকলে বাদ  ২) দশমিক সংখ্যা বাদ  ৩) শুধু লাইনের শেষের "৪ ও ৫" অংশটুকুই নম্বর */
+  p=p.replace(/[(（\[]([^()（）\[\]\n]*)[)）\]]/g,(m,inner)=>/^[\s০-৯0-9,ওএবংথকেহতে–—\-]+$/u.test(inner)?m:" ");
+  p=p.replace(/[০-৯0-9]+\.[০-৯0-9]+/g," ");
+  const tail=p.match(/((?:[০-৯0-9]{1,4}\s*(?:,|ও|এবং|থেকে|হতে|[–—-])?\s*)*[০-৯0-9]{1,4})\s*$/u);
+  const seg=tail?tail[1]:p;
+  const ns=(seg.match(/[০-৯0-9]{1,4}/g)||[]).map(toN).filter(n=>n>0);
+  if(!ns.length) return {set:null,max:0};
+  const set=new Set(ns);
+  const rg=seg.match(/([০-৯0-9]{1,4})\s*(?:থেকে|হতে|[–—-])\s*([০-৯0-9]{1,4})/u);
+  if(rg){ const a=toN(rg[1]),b=toN(rg[2]),lo=Math.min(a,b),hi=Math.max(a,b); for(let k=lo;k<=hi&&k-lo<500;k++) set.add(k); }
+  return {set,max:Math.max(...set)};
 }
 function __stimCleanV46(t){
  let x=String(t||"").replace(/^[ \t]*>+[ \t]?/gm,"").trim();
@@ -5215,9 +5250,7 @@ function saveBulkQuestionText(){
     const _si=rawLines.findIndex((ln,idx)=>idx>=3&&idx>=Math.max(1,rawLines.length-10)&&_hdrV42.test(ln)&&/[০-৯0-9]/.test(ln.split(_hdrV42)[0]));
     if(_hasAnsBefore&&_si>=3){
       const _pre=rawLines[_si].split(_hdrV42)[0];
-      const _ns=(_pre.match(/[০-৯0-9]{1,3}/g)||[]).map(_bnV35).filter(n=>n>0);
-      let _set=null,_max=0;
-      if(_ns.length){ _set=new Set(); if(/[–—-]|থেকে|হতে/u.test(_pre)&&_ns.length>=2){ for(let k=Math.min(_ns[0],_ns[1]);k<=Math.max(_ns[0],_ns[1]);k++)_set.add(k); } else _ns.forEach(k=>_set.add(k)); _max=Math.max(..._set); }
+       const _nmx=__stimNumsV46(_pre); const _set=_nmx.set, _max=_nmx.max;      /* V69: একই (ঠিক করা) নম্বর-পড়া function */
       carryStimV35.push({text:__stimCleanV46(rawLines.slice(_si).join("\n")),nums:_set,max:_max});
       rawLines.length=_si;
     } }
@@ -7139,26 +7172,31 @@ function cropBuildSlots(){
   return slots;
 }
 function cropSlotLabel(s){ return s.field==='stimulusImage'?('📄 '+s.label):('প্রশ্ন '+s.no); }
+function cropSlotHas(s){ return !!(s.item[s.field]||s.item[s.field==='stimulusImage'?'stimulusDiagram':'diagram']); }
 function cropRefreshCards(){
   const box=document.getElementById('cropQCards'); if(!box||!__crop.slots) return;
   const cur=Number(document.getElementById('cropQSel')?.value||0);
-  box.innerHTML=__crop.slots.map((s,i)=>{
-    const has=!!s.item[s.field], stim=(s.field==='stimulusImage');
+  const done=__crop.slots.filter(cropSlotHas).length;
+  box.innerHTML='<div style="font-size:13px;font-weight:700;padding:2px 4px;color:#1f2937"><span style="color:#15803d">✅ ছবি আছে: '+done+'</span> &nbsp; ⬜ বাকি: '+(__crop.slots.length-done)+'</div>'
+  +__crop.slots.map((s,i)=>{
+    const has=cropSlotHas(s), stim=(s.field==='stimulusImage'), img=s.item[s.field];
     const txt=String(s.text||'').replace(/\s+/g,' ').slice(0,110);
-    return '<button type="button" data-crop-q="'+i+'" onclick="cropSelectQuestion('+i+')" style="display:block;width:100%;text-align:left;margin:4px 0;padding:9px;border:1px solid #cbd5e1;border-radius:8px;background:'+(stim?'#fffbea':'#fff')+';color:#1f2937;font-size:15px;"><b>'+cropSlotLabel(s)+'.</b> '+(has?'<span style="color:#15803d">✅ ছবি আছে</span> ':'')+renderBankQuestionText(txt)+'</button>';
+    const bg=has?'#dcfce7':(stim?'#fffbea':'#fff');
+    const thumb=img?'<img src="'+escAttr(img)+'" alt="" style="width:56px;height:56px;flex:none;object-fit:contain;background:#fff;border:1px solid #16a34a;border-radius:6px">':'';
+    return '<button type="button" data-crop-q="'+i+'" data-bg="'+bg+'" onclick="cropSelectQuestion('+i+')" style="display:flex;gap:8px;align-items:center;width:100%;text-align:left;margin:4px 0;padding:9px;border:1px solid #cbd5e1;border-left:7px solid '+(has?'#16a34a':'#cbd5e1')+';border-radius:8px;background:'+bg+';color:#1f2937;font-size:15px;"><span style="flex:1;min-width:0">'+(has?'<span style="display:inline-block;background:#15803d;color:#fff;border-radius:5px;padding:0 6px;font-size:12px;margin-right:5px">✓ ছবি আছে</span>':'')+'<b>'+cropSlotLabel(s)+'.</b> '+renderBankQuestionText(txt)+'</span>'+thumb+'</button>';
   }).join('');
   cropSelectQuestion(cur);
 }
 function cropNextSlot(idx){
   const slots=__crop.slots; if(!slots) return Math.min(idx+1,cropQuestionList().length-1);
   let n=idx+1;
-  if(__crop.skipFilled){ while(n<slots.length&&slots[n].item[slots[n].field]) n++; }
+  if(__crop.skipFilled){ while(n<slots.length&&cropSlotHas(slots[n])) n++; }
   return Math.min(n,slots.length-1);
 }
 function cropSkipSlot(){ const sel=document.getElementById('cropQSel'); const i=Number(sel?.value)||0; cropSelectQuestion(Math.min(i+1,Math.max(0,(__crop.slots||cropQuestionList()).length-1))); }
 function cropSelectQuestion(index){
  const sel=document.getElementById('cropQSel'); if(!sel)return; const n=Math.max(0,Math.min(Number(index)||0,sel.options.length-1)); sel.value=String(n); __crop.nextIdx=n;
- document.querySelectorAll('#cropQCards [data-crop-q]').forEach(el=>{const active=Number(el.dataset.cropQ)===n;el.style.background=active?'#e8f1ff':'#fff';el.style.borderColor=active?'#3975bd':'#cbd5e1'; if(active){ try{ el.scrollIntoView({block:'nearest'}); }catch(e){} }});
+ document.querySelectorAll('#cropQCards [data-crop-q]').forEach(el=>{const active=Number(el.dataset.cropQ)===n;el.style.background=active?'#e8f1ff':(el.dataset.bg||'#fff');el.style.borderTopColor=el.style.borderRightColor=el.style.borderBottomColor=active?'#3975bd':'#cbd5e1';el.style.boxShadow=active?'0 0 0 2px #3975bd':'none'; if(active){ try{ el.scrollIntoView({block:'nearest'}); }catch(e){} }});
 }
 function openCropTool(targetQuestionId=null,mode){
   const isNew=(targetQuestionId==='newcq');
@@ -14612,8 +14650,8 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v68</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v68</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v69</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v70</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
