@@ -2,7 +2,7 @@
 
 <html lang="bn">
 <head>
-<meta name="ssc-build" content="v77">
+<meta name="ssc-build" content="v78">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com https://www.googleapis.com https://apis.google.com https://content.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net https://unpkg.com https://tessdata.projectnaptha.com https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.firebaseio.com; worker-src 'self' blob:; frame-src 'self' blob: about: https://accounts.google.com https://apis.google.com https://content.googleapis.com https://*.firebaseapp.com https://*.web.app; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -12239,9 +12239,29 @@ function preparePrint(){
   document.getElementById("printDialog").classList.remove("hidden");
 }
 function closePrint(){document.getElementById("printDialog").classList.add("hidden");}
+/* V78: শিক্ষকের তথ্যের উপরের সব ঘর পূরণ না করলে প্রশ্নপত্র তৈরি হবে না */
+function printFormComplete(){
+  const need=[['printTitle','Title'],['printSubject','Subject'],['printChapter','Chapter'],['printCqAnsCount','CQ কয়টি উত্তর করতে হবে','printCqAnsWrap'],['printSqAnsCount','SQ কয়টি উত্তর করতে হবে','printSqAnsWrap'],['printUndAnsCount','অনুধাবনমূলক কয়টি উত্তর করতে হবে','printUndAnsWrap'],['printMarks','Total Marks'],['printTime','Time'],['printQuestionsPerPage','প্রতি পৃষ্ঠায় প্রশ্নের সংখ্যা']];
+  const missing=[];
+  need.forEach(([id,label,wrap])=>{
+    const el=document.getElementById(id); if(!el) return;
+    el.style.borderColor=''; el.style.background='';
+    if(wrap&&document.getElementById(wrap)?.classList.contains('hidden')) return;
+    const v=el.value.trim();
+    if(v!==''&&!((id==='printMarks'||id==='printQuestionsPerPage')&&!(Number(v)>0))) return;
+    el.style.borderColor='#dc2626'; el.style.background='#fef2f2';
+    el.oninput=(old=>function(e){ el.style.borderColor=''; el.style.background=''; if(old) old.call(el,e); el.oninput=old; })(el.oninput);
+    missing.push([el,label]);
+  });
+  if(!missing.length) return true;
+  alert('প্রশ্নপত্র তৈরি করতে আগে এগুলো পূরণ করুন:\n\n• '+missing.map(m=>m[1]).join('\n• '));
+  missing[0][0].scrollIntoView({block:'center'}); missing[0][0].focus();
+  return false;
+}
 async function doPrint(){
   const data=addDisplayNumbers(getSelectionViewData());
   if(!data.length){alert("আগে MCQ select করুন।");closePrint();return;}
+  if(!printFormComplete()) return;
   const title=document.getElementById("printTitle").value.trim()||"Model Test";
   const subject=document.getElementById("printSubject").value.trim();
   const chapter=document.getElementById("printChapter").value.trim();
@@ -14704,7 +14724,19 @@ const cards=()=>[...document.querySelectorAll('#mcqList .mcq')].filter(c=>c.getC
 box.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const c=cards(); if(!c.length) return;
   if(b.dataset.pad){ togglePad(c); return; }
   pad.style.display='none'; const last=b.dataset.end==='1', el=last?c[c.length-1]:c[0];
-  const go=()=>el.scrollIntoView({block:last?'end':'start'}); go(); setTimeout(go,80); });
+  glide(el,last); });
+/* V78: লাফ না দিয়ে scroll-এর মতো গড়িয়ে যাবে; আঙুল ছোঁয়ালে থেমে যাবে */
+let gid=0;
+['touchstart','wheel','pointerdown'].forEach(t=>window.addEventListener(t,()=>{ gid++; },{passive:true,capture:true}));
+function glide(el,last){
+  const me=++gid, from=window.scrollY;
+  const target=()=>{ const r=el.getBoundingClientRect(); return Math.max(0,window.scrollY+(last?r.bottom-window.innerHeight:r.top)); };
+  const dur=Math.min(2500,Math.max(700,Math.abs(target()-from)*0.12));
+  let t0=null;
+  const step=now=>{ if(me!==gid) return; if(t0===null) t0=now; const p=Math.min(1,(now-t0)/dur), e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+    window.scrollTo({top:from+(target()-from)*e,behavior:'instant'}); if(p<1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
 /* V76: নম্বর চেপে সরাসরি সেই প্রশ্নে যাওয়া */
 const pad=document.createElement('div'); pad.id='qJumpPad';
 pad.style.cssText='position:fixed;left:10px;right:72px;bottom:calc(86px + env(safe-area-inset-bottom,0px));max-height:45vh;overflow:auto;z-index:9996;display:none;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;padding:8px;background:#f8fafc;border:1px solid #9bb8da;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.25)';
@@ -14725,8 +14757,8 @@ setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.g
  box.style.display=!pop&&cards().length?'flex':'none'; if(box.style.display==='none') pad.style.display='none'; },700);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v77</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v77</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v78</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v78</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
