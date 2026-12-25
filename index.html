@@ -2,7 +2,7 @@
 
 <html lang="bn">
 <head>
-<meta name="ssc-build" content="v78">
+<meta name="ssc-build" content="v79">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com https://www.googleapis.com https://apis.google.com https://content.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net https://unpkg.com https://tessdata.projectnaptha.com https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.firebaseio.com; worker-src 'self' blob:; frame-src 'self' blob: about: https://accounts.google.com https://apis.google.com https://content.googleapis.com https://*.firebaseapp.com https://*.web.app; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -14747,7 +14747,7 @@ function togglePad(c){
   c.forEach((card,i)=>{
     const m=((card.querySelector('.questionRow')||card).textContent||'').trim().match(/^([0-9০-৯]+)\s*[.।]/);
     const n=document.createElement('button'); n.type='button'; n.textContent=m?m[1]:i+1;
-    n.style.cssText='width:100%;margin:0;padding:10px 2px;border-radius:8px;border:1px solid #94a3b8;font-size:16px;font-weight:700;color:#1f2937;background:'+(card.classList.contains('fig-missing')?'#fdba74':'#fff');
+    n.style.cssText='width:100%;margin:0;padding:10px 2px;border-radius:8px;border:1px solid #94a3b8;font-size:16px;font-weight:700;color:#1f2937;background:'+(card.classList.contains('fig-missing')&&/^(admin|editor)$/.test(document.body.dataset.role||'')?'#fdba74':'#fff');
     n.onclick=()=>{ pad.style.display='none'; const go=()=>card.scrollIntoView({block:'center'}); go(); setTimeout(go,80); };
     pad.appendChild(n);
   });
@@ -14757,8 +14757,8 @@ setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.g
  box.style.display=!pop&&cards().length?'flex':'none'; if(box.style.display==='none') pad.style.display='none'; },700);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v78</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v78</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v79</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v79</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
@@ -15145,7 +15145,8 @@ try{ if(currentSubject&&currentChapter) renderChapter(); }catch(e){}
 })();
 </script>
 <style id="v68-figure">
-.mcq.fig-missing,.stem-box.fig-missing,.selectedQ.fig-missing{border-left:6px solid #f59e0b!important;background:#fffbeb!important}
+body:is([data-role="admin"],[data-role="editor"]) .mcq.fig-missing,body:is([data-role="admin"],[data-role="editor"]) .stem-box.fig-missing,body:is([data-role="admin"],[data-role="editor"]) .selectedQ.fig-missing{border-left:6px solid #f59e0b!important;background:#fffbeb!important}
+body:not([data-role="admin"]):not([data-role="editor"]) .fig-need{display:none!important}
 .fig-need{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0;padding:8px 10px;border:2px dashed #f59e0b;border-radius:10px;background:#fff7ed;color:#9a3412;font-weight:700;font-size:13px}
 .fig-need button{width:auto!important;margin:0!important;padding:6px 10px!important;font-size:12px!important}
 @media print{.fig-need{display:none!important}}
