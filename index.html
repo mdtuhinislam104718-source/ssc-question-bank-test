@@ -2,7 +2,7 @@
 
 <html lang="bn">
 <head>
-<meta name="ssc-build" content="v74">
+<meta name="ssc-build" content="v75">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com https://www.googleapis.com https://apis.google.com https://content.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net https://unpkg.com https://tessdata.projectnaptha.com https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.firebaseio.com; worker-src 'self' blob:; frame-src 'self' blob: about: https://accounts.google.com https://apis.google.com https://content.googleapis.com https://*.firebaseapp.com https://*.web.app; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -7190,7 +7190,26 @@ function cropRefreshCards(){
     const thumb=img?'<img src="'+escAttr(img)+'" alt="" style="width:56px;height:56px;flex:none;object-fit:contain;background:#fff;border:1px solid #16a34a;border-radius:6px">':'';
     return '<button type="button" data-crop-q="'+i+'" data-bg="'+bg+'" onclick="cropSelectQuestion('+i+')" style="display:flex;gap:8px;align-items:center;width:100%;text-align:left;margin:4px 0;padding:9px;border:1px solid #cbd5e1;border-left:7px solid '+(has?'#16a34a':(need?'#ea580c':'#cbd5e1'))+';border-radius:8px;background:'+bg+';color:#1f2937;font-size:15px;"><span style="flex:1;min-width:0">'+(has?'<span style="display:inline-block;background:#15803d;color:#fff;border-radius:5px;padding:0 6px;font-size:12px;margin-right:5px">✓ ছবি আছে</span>':'')+(need?'<span style="display:inline-block;background:#c2410c;color:#fff;border-radius:5px;padding:0 6px;font-size:12px;margin-right:5px">⚠ ছবি লাগবে</span>':'')+'<b>'+cropSlotLabel(s)+'.</b> '+renderBankQuestionText(txt)+'</span>'+thumb+'</button>';
   }).join('');
+  cropNumPad(box,needs);
   cropSelectQuestion(cur);
+}
+/* V75: নম্বর চেপে সরাসরি সেই প্রশ্নে যাওয়া */
+function cropNumPad(box,needs){
+  let w=document.getElementById('cropNumWrap');
+  if(!w){
+    w=document.createElement('div'); w.id='cropNumWrap';
+    w.innerHTML='<button type="button" class="light" style="width:100%;margin:4px 0">🔢 নম্বর দিয়ে প্রশ্নে যান</button><div style="display:none;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;max-height:200px;overflow:auto;padding:6px;border:1px solid #ccd5e2;border-radius:10px;background:#f8fafc"></div>';
+    w.firstChild.onclick=()=>{ const g=w.lastChild; g.style.display=g.style.display==='none'?'grid':'none'; };
+    box.parentElement.insertBefore(w,box);
+  }
+  const g=w.lastChild; g.innerHTML='';
+  __crop.slots.forEach((s,i)=>{
+    const stim=s.field==='stimulusImage', b=document.createElement('button'); b.type='button';
+    b.textContent=stim?('📄'+(__crop.slots[i+1]?__crop.slots[i+1].no:'')):s.no;
+    b.style.cssText='width:100%;margin:0;padding:10px 2px;border-radius:8px;font-size:16px;font-weight:700;color:#1f2937;border:1px solid #94a3b8;background:'+(cropSlotHas(s)?'#bbf7d0':(needs(s)?'#fdba74':'#fff'));
+    b.onclick=()=>{ g.style.display='none'; cropSelectQuestion(i); };
+    g.appendChild(b);
+  });
 }
 function cropNextSlot(idx){
   const slots=__crop.slots; if(!slots) return Math.min(idx+1,cropQuestionList().length-1);
@@ -14664,11 +14683,12 @@ const box=document.getElementById('qJump');
 const cards=()=>[...document.querySelectorAll('#mcqList .mcq')].filter(c=>c.getClientRects().length);
 box.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const c=cards(); if(!c.length) return; const last=b.dataset.end==='1', el=last?c[c.length-1]:c[0];
   const go=()=>el.scrollIntoView({block:last?'end':'start'}); go(); setTimeout(go,80); });
-setInterval(()=>{ box.style.display=cards().length>3?'flex':'none'; },700);
+setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.getClientRects().length);
+ box.style.display=!pop&&cards().length>3?'flex':'none'; },700);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v74</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v74</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v75</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v75</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
