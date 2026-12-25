@@ -2,7 +2,7 @@
 
 <html lang="bn">
 <head>
-<meta name="ssc-build" content="v73">
+<meta name="ssc-build" content="v74">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com https://www.googleapis.com https://apis.google.com https://content.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net https://unpkg.com https://tessdata.projectnaptha.com https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.firebaseio.com; worker-src 'self' blob:; frame-src 'self' blob: about: https://accounts.google.com https://apis.google.com https://content.googleapis.com https://*.firebaseapp.com https://*.web.app; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -14655,8 +14655,20 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   if(document.readyState === "complete") restore(); else window.addEventListener("load", restore);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v73</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v73</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="qJump" style="position:fixed;right:10px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:9996;display:none;flex-direction:column;gap:8px">
+<button type="button" data-end="0" aria-label="প্রথম প্রশ্নে যান">⬆<br>প্রথম</button><button type="button" data-end="1" aria-label="শেষ প্রশ্নে যান">⬇<br>শেষ</button></div>
+<style>#qJump button{width:52px;height:52px;margin:0;padding:0;border-radius:50%;border:1px solid #9bb8da;background:#fff;color:#1d4b82;font:700 11px/1.25 sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.18)}@media print{#qJump{display:none!important}}</style>
+<script>
+(function(){
+const box=document.getElementById('qJump');
+const cards=()=>[...document.querySelectorAll('#mcqList .mcq')].filter(c=>c.getClientRects().length);
+box.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const c=cards(); if(!c.length) return; const last=b.dataset.end==='1', el=last?c[c.length-1]:c[0];
+  const go=()=>el.scrollIntoView({block:last?'end':'start'}); go(); setTimeout(go,80); });
+setInterval(()=>{ box.style.display=cards().length>3?'flex':'none'; },700);
+})();
+</script>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v74</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v74</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
@@ -15003,6 +15015,18 @@ function decorateBank(){
   const nb=document.createElement("button"); nb.type="button"; nb.className="light"; nb.textContent="▶ পরেরটি";
   let k=-1; nb.onclick=()=>{ const all=[...list.querySelectorAll(".fig-need")]; if(!all.length) return; k=(k+1)%all.length; all[k].scrollIntoView({behavior:"smooth",block:"center"}); };
   sum.appendChild(nb);
+  /* V74: কোন কোন নম্বরে চিত্র বাকি — নম্বরে চাপ দিলে সেখানে যাবে */
+  const chips=document.createElement("div"); chips.style.cssText="display:flex;gap:6px;flex-wrap:wrap;width:100%;max-height:96px;overflow:auto";
+  list.querySelectorAll(".fig-missing").forEach(el=>{
+    const stem=el.classList.contains("stem-box");
+    const card=stem?el.closest(".stimulus-group")?.querySelector(".mcq"):el;
+    const m=((card?.querySelector(".questionRow")||card)?.textContent||"").trim().match(/^([0-9০-৯]+)\s*[.।]/);
+    const c=document.createElement("button"); c.type="button"; c.textContent=(stem?"📄 উদ্দীপক ":"")+(m?m[1]:"?");
+    c.style.cssText="width:auto;min-width:44px;margin:0;padding:8px 12px;border:1px solid #ea580c;border-radius:8px;background:#fed7aa;color:#7c2d12;font-weight:700;font-size:15px";
+    c.onclick=()=>{ const go=()=>el.scrollIntoView({block:"start"}); go(); setTimeout(()=>{ go(); window.scrollBy(0,-(sum.offsetHeight+8)); },80); };
+    chips.appendChild(c);
+  });
+  sum.appendChild(chips);
 }
 function decorateSel(){
   document.querySelectorAll("#selectionList .selectedQ").forEach(card=>{
