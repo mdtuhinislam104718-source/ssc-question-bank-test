@@ -2,7 +2,7 @@
 
 <html lang="bn">
 <head>
-<meta name="ssc-build" content="v75">
+<meta name="ssc-build" content="v76">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com https://www.googleapis.com https://apis.google.com https://content.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net https://unpkg.com https://tessdata.projectnaptha.com https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.firebaseio.com; worker-src 'self' blob:; frame-src 'self' blob: about: https://accounts.google.com https://apis.google.com https://content.googleapis.com https://*.firebaseapp.com https://*.web.app; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -7202,6 +7202,24 @@ function cropNumPad(box,needs){
     w.firstChild.onclick=()=>{ const g=w.lastChild; g.style.display=g.style.display==='none'?'grid':'none'; };
     box.parentElement.insertBefore(w,box);
   }
+  /* V76: বাইরের তালিকার মতো — চিত্র বাকি নম্বরগুলো সরাসরি দেখাও */
+  let p=document.getElementById('cropPending');
+  if(!p){ p=document.createElement('div'); p.id='cropPending'; p.className='fig-need'; w.parentElement.insertBefore(p,w); }
+  const todo=__crop.slots.map((s,i)=>[s,i]).filter(([s])=>needs(s));
+  p.innerHTML=''; p.style.display=todo.length?'flex':'none';
+  const head=document.createElement('span'); head.textContent='🖼️ চিত্র যোগ বাকি: '+todo.length+' টি'; p.appendChild(head);
+  const next=document.createElement('button'); next.type='button'; next.className='light'; next.textContent='▶ পরেরটি'; next.style.cssText='width:auto;margin:0';
+  next.onclick=()=>{ if(!todo.length) return; const cur=Number(document.getElementById('cropQSel').value)||0; cropSelectQuestion((todo.find(([,i])=>i>cur)||todo[0])[1]); };
+  p.appendChild(next);
+  const row=document.createElement('div'); row.style.cssText='display:flex;gap:6px;flex-wrap:wrap;width:100%;max-height:96px;overflow:auto';
+  todo.forEach(([s,i])=>{
+    const c=document.createElement('button'); c.type='button';
+    c.textContent=s.field==='stimulusImage'?('📄 উদ্দীপক '+(__crop.slots[i+1]?__crop.slots[i+1].no:'')):s.no;
+    c.style.cssText='width:auto;min-width:44px;margin:0;padding:8px 12px;border:1px solid #ea580c;border-radius:8px;background:#fed7aa;color:#7c2d12;font-weight:700;font-size:15px';
+    c.onclick=()=>cropSelectQuestion(i);
+    row.appendChild(c);
+  });
+  p.appendChild(row);
   const g=w.lastChild; g.innerHTML='';
   __crop.slots.forEach((s,i)=>{
     const stim=s.field==='stimulusImage', b=document.createElement('button'); b.type='button';
@@ -14675,20 +14693,38 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
 })();
 </script>
 <div id="qJump" style="position:fixed;right:10px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:9996;display:none;flex-direction:column;gap:8px">
-<button type="button" data-end="0" aria-label="প্রথম প্রশ্নে যান">⬆<br>প্রথম</button><button type="button" data-end="1" aria-label="শেষ প্রশ্নে যান">⬇<br>শেষ</button></div>
-<style>#qJump button{width:52px;height:52px;margin:0;padding:0;border-radius:50%;border:1px solid #9bb8da;background:#fff;color:#1d4b82;font:700 11px/1.25 sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.18)}@media print{#qJump{display:none!important}}</style>
+<button type="button" data-pad="1" aria-label="নম্বর দিয়ে প্রশ্নে যান">🔢<br>নম্বর</button><button type="button" data-end="0" aria-label="প্রথম প্রশ্নে যান">⬆<br>প্রথম</button><button type="button" data-end="1" aria-label="শেষ প্রশ্নে যান">⬇<br>শেষ</button></div>
+<style>#qJump button{width:52px;height:52px;margin:0;padding:0;border-radius:50%;border:1px solid #9bb8da;background:#fff;color:#1d4b82;font:700 11px/1.25 sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.18)}@media print{#qJumpPad,#qJump{display:none!important}}</style>
 <script>
 (function(){
 const box=document.getElementById('qJump');
 const cards=()=>[...document.querySelectorAll('#mcqList .mcq')].filter(c=>c.getClientRects().length);
-box.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const c=cards(); if(!c.length) return; const last=b.dataset.end==='1', el=last?c[c.length-1]:c[0];
+box.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const c=cards(); if(!c.length) return;
+  if(b.dataset.pad){ togglePad(c); return; }
+  pad.style.display='none'; const last=b.dataset.end==='1', el=last?c[c.length-1]:c[0];
   const go=()=>el.scrollIntoView({block:last?'end':'start'}); go(); setTimeout(go,80); });
+/* V76: নম্বর চেপে সরাসরি সেই প্রশ্নে যাওয়া */
+const pad=document.createElement('div'); pad.id='qJumpPad';
+pad.style.cssText='position:fixed;left:10px;right:72px;bottom:calc(86px + env(safe-area-inset-bottom,0px));max-height:45vh;overflow:auto;z-index:9996;display:none;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;padding:8px;background:#f8fafc;border:1px solid #9bb8da;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.25)';
+document.body.appendChild(pad);
+function togglePad(c){
+  if(pad.style.display!=='none'){ pad.style.display='none'; return; }
+  pad.innerHTML='';
+  c.forEach((card,i)=>{
+    const m=((card.querySelector('.questionRow')||card).textContent||'').trim().match(/^([0-9০-৯]+)\s*[.।]/);
+    const n=document.createElement('button'); n.type='button'; n.textContent=m?m[1]:i+1;
+    n.style.cssText='width:100%;margin:0;padding:10px 2px;border-radius:8px;border:1px solid #94a3b8;font-size:16px;font-weight:700;color:#1f2937;background:'+(card.classList.contains('fig-missing')?'#fdba74':'#fff');
+    n.onclick=()=>{ pad.style.display='none'; const go=()=>card.scrollIntoView({block:'center'}); go(); setTimeout(go,80); };
+    pad.appendChild(n);
+  });
+  pad.style.display='grid';
+}
 setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.getClientRects().length);
- box.style.display=!pop&&cards().length>3?'flex':'none'; },700);
+ box.style.display=!pop&&cards().length>3?'flex':'none'; if(box.style.display==='none') pad.style.display='none'; },700);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v75</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v75</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v76</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v76</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
