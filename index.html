@@ -2,7 +2,7 @@
 
 <html lang="bn">
 <head>
-<meta name="ssc-build" content="v76">
+<meta name="ssc-build" content="v77">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com https://www.googleapis.com https://apis.google.com https://content.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net https://unpkg.com https://tessdata.projectnaptha.com https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.firebaseio.com; worker-src 'self' blob:; frame-src 'self' blob: about: https://accounts.google.com https://apis.google.com https://content.googleapis.com https://*.firebaseapp.com https://*.web.app; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -7194,6 +7194,8 @@ function cropRefreshCards(){
   cropSelectQuestion(cur);
 }
 /* V75: নম্বর চেপে সরাসরি সেই প্রশ্নে যাওয়া */
+/* V77: উদ্দীপক কোন কোন প্রশ্নের — যেমন ৪–৫ */
+function cropStimRange(i){ const nos=[]; for(let j=i+1;j<__crop.slots.length;j++){ const s=__crop.slots[j]; if(!s.grouped||s.field==='stimulusImage') break; nos.push(s.no); } return nos.length>1?nos[0]+'–'+nos[nos.length-1]:(nos[0]||''); }
 function cropNumPad(box,needs){
   let w=document.getElementById('cropNumWrap');
   if(!w){
@@ -7214,7 +7216,7 @@ function cropNumPad(box,needs){
   const row=document.createElement('div'); row.style.cssText='display:flex;gap:6px;flex-wrap:wrap;width:100%;max-height:96px;overflow:auto';
   todo.forEach(([s,i])=>{
     const c=document.createElement('button'); c.type='button';
-    c.textContent=s.field==='stimulusImage'?('📄 উদ্দীপক '+(__crop.slots[i+1]?__crop.slots[i+1].no:'')):s.no;
+    c.textContent=s.field==='stimulusImage'?('📄 উদ্দীপক '+cropStimRange(i)):s.no;
     c.style.cssText='width:auto;min-width:44px;margin:0;padding:8px 12px;border:1px solid #ea580c;border-radius:8px;background:#fed7aa;color:#7c2d12;font-weight:700;font-size:15px';
     c.onclick=()=>cropSelectQuestion(i);
     row.appendChild(c);
@@ -7223,7 +7225,7 @@ function cropNumPad(box,needs){
   const g=w.lastChild; g.innerHTML='';
   __crop.slots.forEach((s,i)=>{
     const stim=s.field==='stimulusImage', b=document.createElement('button'); b.type='button';
-    b.textContent=stim?('📄'+(__crop.slots[i+1]?__crop.slots[i+1].no:'')):s.no;
+    b.textContent=stim?('📄'+cropStimRange(i)):s.no;
     b.style.cssText='width:100%;margin:0;padding:10px 2px;border-radius:8px;font-size:16px;font-weight:700;color:#1f2937;border:1px solid #94a3b8;background:'+(cropSlotHas(s)?'#bbf7d0':(needs(s)?'#fdba74':'#fff'));
     b.onclick=()=>{ g.style.display='none'; cropSelectQuestion(i); };
     g.appendChild(b);
@@ -14720,11 +14722,11 @@ function togglePad(c){
   pad.style.display='grid';
 }
 setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.getClientRects().length);
- box.style.display=!pop&&cards().length>3?'flex':'none'; if(box.style.display==='none') pad.style.display='none'; },700);
+ box.style.display=!pop&&cards().length?'flex':'none'; if(box.style.display==='none') pad.style.display='none'; },700);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v76</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v76</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v77</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v77</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
