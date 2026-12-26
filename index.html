@@ -2,7 +2,7 @@
 
 <html lang="bn" translate="no" class="notranslate">
 <head>
-<meta name="ssc-build" content="v90">
+<meta name="ssc-build" content="v91">
 <meta name="google" content="notranslate">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
@@ -2385,6 +2385,16 @@ function initSubjectDropdown(){
     if(ch) ch.disabled=true;
   }catch(e){ console.error("Subject dropdown init failed",e); }
 }
+/* V91: শুধু দেখানোর নাম; save হয় আগের "অধ্যায় N" নামেই। বইয়ের সাথে মিলিয়ে নিন। */
+function chapterLabel(sub,key){
+ const T={
+ 'তথ্য ও যোগাযোগ প্রযুক্তি':'তথ্য ও যোগাযোগ প্রযুক্তি এবং আমাদের বাংলাদেশ|কম্পিউটার ও কম্পিউটার ব্যবহারকারীর নিরাপত্তা|আমার শিক্ষায় ইন্টারনেট|আমার লেখালেখি ও হিসাব|মাল্টিমিডিয়া ও গ্রাফিক্স|ডেটাবেজ-এর ব্যবহার',
+ 'বিজ্ঞান':'উন্নততর জীবনধারা|জীবনের জন্য পানি|হৃদযন্ত্রের যত কথা|নবজীবনের সূচনা|দেখতে হলে আলো চাই|পলিমার|অম্ল, ক্ষারক ও লবণের ব্যবহার|আমাদের সম্পদ|দুর্যোগের সাথে বসবাস|এসো বলকে জানি|জীবপ্রযুক্তি',
+ 'অর্থনীতি':'অর্থনীতি পরিচয়|অর্থনীতির গুরুত্বপূর্ণ ধারণাসমূহ|উপযোগ, চাহিদা, যোগান ও ভারসাম্য|উৎপাদন ও সংগঠন|বাজার|জাতীয় আয় ও এর পরিমাপ|অর্থ ও ব্যাংক ব্যবস্থা|বাংলাদেশের অর্থনীতি|অর্থনৈতিক উন্নয়ন ও পরিকল্পনা|বাংলাদেশ সরকারের অর্থ ব্যবস্থা',
+ 'পৌরনীতি ও নাগরিকতা':'পৌরনীতি ও নাগরিকতা|নাগরিক ও নাগরিকতা|আইন, স্বাধীনতা ও সাম্য|রাষ্ট্র ও সরকার ব্যবস্থা|সংবিধান|বাংলাদেশের সরকার ব্যবস্থা|গণতন্ত্রে রাজনৈতিক দল ও নির্বাচন|বাংলাদেশের স্থানীয় সরকার ব্যবস্থা|নাগরিক সমস্যা ও আমাদের করণীয়|স্বাধীন বাংলাদেশের অভ্যুদয়ে নাগরিক চেতনা'};
+ const m=String(key).match(/([0-9]+)\s*$/), name=m&&T[sub]&&T[sub].split('|')[m[1]-1];
+ return name&&!key.includes(':')?key.replace(/[0-9]+\s*$/,d=>d.replace(/[0-9]/g,c=>'০১২৩৪৫৬৭৮৯'[c]))+': '+name:key;
+}
 function subjectChanged(){
   const sel=document.getElementById("subjectSelect");
   currentSubject=sel?sel.value:"";
@@ -2395,7 +2405,7 @@ function subjectChanged(){
   ch.disabled=!currentSubject;
   if(!currentSubject){cc.classList.add("hidden");document.getElementById("chapterView").classList.add("hidden");return;}
   document.getElementById("subjectTitle").textContent=currentSubject;
-  ch.innerHTML='<option value="">-- Chapter নির্বাচন করুন --</option>'+SYLLABUS[currentSubject].map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");
+  ch.innerHTML='<option value="">-- Chapter নির্বাচন করুন --</option>'+SYLLABUS[currentSubject].map(x=>`<option value="${esc(x)}">${esc(chapterLabel(currentSubject,x))}</option>`).join("");
   updateSubjectQuestionTypeTabs();
   cc.classList.remove("hidden");
   document.getElementById("chapterView").classList.add("hidden");
@@ -12993,7 +13003,7 @@ function printFromPreview(){
       document.getElementById('subChapterFilterWrap')?.classList.add('hidden');
       document.getElementById('addSubChapterWrap')?.classList.add('hidden');
       if(!sub||!d[sub]){c.disabled=true;document.getElementById('chapterCard')?.classList.add('hidden');document.getElementById('chapterView')?.classList.add('hidden');return;}
-      d[sub].forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;c.appendChild(o);}); c.disabled=false;
+      d[sub].forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=typeof chapterLabel==='function'?chapterLabel(sub,k):k;c.appendChild(o);}); c.disabled=false;
       try{if(typeof updateSubjectQuestionTypeTabs==='function')updateSubjectQuestionTypeTabs();}catch(e){}
       document.getElementById('subjectTitle').textContent=sub; document.getElementById('chapterCard').classList.remove('hidden'); document.getElementById('chapterView').classList.add('hidden');
     }
@@ -14858,8 +14868,8 @@ setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.g
  box.style.display=!pop&&cards().length?'flex':'none'; { const bar=document.getElementById('stickyBar'), up=bar&&bar.getClientRects().length; const bt=up?(window.innerHeight-bar.getBoundingClientRect().top+8)+'px':''; box.style.bottom=bt||'calc(86px + env(safe-area-inset-bottom,0px))'; pad.style.bottom=box.style.bottom; } if(box.style.display==='none') pad.style.display='none'; },700);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v90</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v90</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v91</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v91</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
