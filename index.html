@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 
-<html lang="bn">
+<html lang="bn" translate="no" class="notranslate">
 <head>
-<meta name="ssc-build" content="v84">
+<meta name="ssc-build" content="v86">
+<meta name="google" content="notranslate">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com https://www.googleapis.com https://apis.google.com https://content.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net https://unpkg.com https://tessdata.projectnaptha.com https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.firebaseio.com; worker-src 'self' blob:; frame-src 'self' blob: about: https://accounts.google.com https://apis.google.com https://content.googleapis.com https://*.firebaseapp.com https://*.web.app; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -791,7 +792,46 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 </div>
 </details>
 </section>
-<section class="card">
+<section class="card" id="homeCard"></section>
+<style>#homeCard .g{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}#homeCard .d,#homeCard .s{grid-template-columns:repeat(2,minmax(0,1fr))}
+#homeCard button{width:100%;margin:0;padding:14px 6px;border:2px solid transparent;border-radius:12px;background:#eef1f6;color:#111827;font-size:15px}
+#homeCard button.on{background:#4f46e5;color:#fff}#homeCard .d button.on{background:#e4572e}
+#homeCard .s button{text-align:left;min-height:96px;padding:12px;background:var(--c)}#homeCard .s button.on{border-color:#4f46e5;background:var(--c);color:#111827}
+#homeCard small{display:block;margin-top:14px;font-weight:400;color:#4b5563}#homeCard h4{margin:14px 0 8px}</style>
+<script>
+(function(){
+const CL=['ষষ্ঠ শ্রেণি','সপ্তম শ্রেণি','অষ্টম শ্রেণি','এসএসসি','এইচএসসি','ভর্তি পরীক্ষা','চাকরির পরীক্ষা'], DV=['সাধারণ','বিজ্ঞান','ব্যবসায় শিক্ষা','মানবিক'];
+const COL=['#e8efff','#e6f7ea','#fdf0e2','#fde9f0'];
+let cls='এসএসসি', dv='বিজ্ঞান', last='';
+try{ cls=localStorage.getItem('qbClass')||cls; dv=localStorage.getItem('qbDiv')||dv; }catch(e){}
+const bn=n=>String(n).replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const group=n=>/পদার্থ|রসা|জীব|উচ্চতর/.test(n)?'বিজ্ঞান':/হিসাব|ফিন্যান্স|ব্যবসা/.test(n)?'ব্যবসায় শিক্ষা':/ইতিহাস|ভূগোল|পৌরনীতি|অর্থনীতি/.test(n)?'মানবিক':'সাধারণ';
+const btn=(k,v,on)=>'<button type="button" data-'+k+'="'+esc(v)+'" class="'+(on?'on':'')+'">'+esc(v)+'</button>';
+function draw(){
+  if(typeof SYLLABUS==='undefined') return;
+  const box=document.getElementById('homeCard'), sel=document.getElementById('subjectSelect');
+  const count={}; try{ ensureSSCIndexes().byChapter.forEach((list,key)=>{ const n=key.split('\u0000')[0]; count[n]=(count[n]||0)+list.filter(q=>(q.type||'mcq')==='mcq').length; }); }catch(e){}
+  let h='<h4>শ্রেণি</h4><div class="g">'+CL.map(c=>btn('cls',c,c===cls)).join('')+'</div>';
+  if(cls==='এসএসসি'){
+    const subs=Object.keys(SYLLABUS).filter(n=>group(n)===dv);
+    h+='<h4>বিভাগ</h4><div class="g d">'+DV.map(d=>btn('dv',d,d===dv)).join('')+'</div><h4>বিষয়</h4><div class="g s">'
+      +(subs.map((n,i)=>'<button type="button" data-sub="'+esc(n)+'" style="--c:'+COL[i%4]+'" class="'+(sel.value===n?'on':'')+'"><b>'+esc(n)+'</b><small>MCQ '+bn(count[n]||0)+'<br>'+bn(SYLLABUS[n].length)+' অধ্যায়</small></button>').join('')||'<p>এই বিভাগে এখনো কোনো বিষয় নেই।</p>')+'</div>';
+  } else h+='<p style="text-align:center;margin:18px 0">'+esc(cls)+' — শীঘ্রই আসছে।</p>';
+  if(h!==last){ box.innerHTML=last=h; }
+  for(const id of ['chapterCard','chapterView']) document.getElementById(id).style.display=cls==='এসএসসি'?'':'none';
+}
+document.getElementById('homeCard').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.cls) cls=b.dataset.cls;
+  if(b.dataset.dv) dv=b.dataset.dv;
+  try{ localStorage.setItem('qbClass',cls); localStorage.setItem('qbDiv',dv); }catch(e){}
+  if(b.dataset.sub){ const sel=document.getElementById('subjectSelect'); sel.value=b.dataset.sub; subjectChanged(); document.getElementById('chapterCard').scrollIntoView({behavior:'smooth'}); }
+  draw();
+});
+setInterval(draw,1500); window.addEventListener('load',draw);
+})();
+</script>
+<section class="card" style="display:none">
 <h3>Subject নির্বাচন করুন</h3>
 <select id="subjectSelect" onchange="subjectChanged()"></select>
 </section>
@@ -14806,8 +14846,8 @@ setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.g
  box.style.display=!pop&&cards().length?'flex':'none'; { const bar=document.getElementById('stickyBar'), up=bar&&bar.getClientRects().length; const bt=up?(window.innerHeight-bar.getBoundingClientRect().top+8)+'px':''; box.style.bottom=bt||'calc(86px + env(safe-area-inset-bottom,0px))'; pad.style.bottom=box.style.bottom; } if(box.style.display==='none') pad.style.display='none'; },700);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v84</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v84</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v86</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v86</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
