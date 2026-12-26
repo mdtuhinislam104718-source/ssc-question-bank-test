@@ -2,7 +2,7 @@
 
 <html lang="bn" translate="no" class="notranslate">
 <head>
-<meta name="ssc-build" content="v89">
+<meta name="ssc-build" content="v90">
 <meta name="google" content="notranslate">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
@@ -802,7 +802,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 (function(){
 const CL=['ষষ্ঠ শ্রেণি','সপ্তম শ্রেণি','অষ্টম শ্রেণি','এসএসসি','এইচএসসি','ভর্তি পরীক্ষা','চাকরির পরীক্ষা'], DV=['সাধারণ','বিজ্ঞান','ব্যবসায় শিক্ষা','মানবিক'];
 const COL=['#e8efff','#e6f7ea','#fdf0e2','#fde9f0'];
-let cls='এসএসসি', dv='বিজ্ঞান', last='';
+let cls='এসএসসি', dv='বিজ্ঞান', last='', seen='';
 try{ cls=localStorage.getItem('qbClass')||cls; dv=localStorage.getItem('qbDiv')||dv; }catch(e){}
 const bn=n=>String(n).replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 const group=n=>/পদার্থ|রসা|জীব|উচ্চতর/.test(n)?'বিজ্ঞান':/হিসাব|ফিন্যান্স|ব্যবসা/.test(n)?'ব্যবসায় শিক্ষা':/ইতিহাস|ভূগোল|পৌরনীতি|অর্থনীতি/.test(n)?'মানবিক':'সাধারণ';
@@ -811,11 +811,16 @@ function draw(){
   if(typeof SYLLABUS==='undefined') return;
   const box=document.getElementById('homeCard'), sel=document.getElementById('subjectSelect');
   const count={}; try{ ensureSSCIndexes().byChapter.forEach((list,key)=>{ const n=key.split('\u0000')[0]; list.forEach(q=>{ const k=n+'|'+(q.type||'mcq'); count[k]=(count[k]||0)+1; }); }); }catch(e){}
+  if(sel.value && sel.value!==seen){ const here=group(sel.value)===dv||(dv==='বিজ্ঞান'&&/বিশ্বপরিচ/.test(sel.value))||((dv==='মানবিক'||dv==='ব্যবসায় শিক্ষা')&&sel.value==='বিজ্ঞান'); cls='এসএসসি'; if(!here) dv=group(sel.value); }
+  seen=sel.value; let show=false;
   let h='<h4>শ্রেণি</h4><div class="g">'+CL.map(c=>btn('cls',c,c===cls)).join('')+'</div>';
   if(cls==='এসএসসি'){
     const subs=Object.keys(SYLLABUS).filter(n=>group(n)===dv||(dv==='বিজ্ঞান'&&/বিশ্বপরিচ/.test(n))||((dv==='মানবিক'||dv==='ব্যবসায় শিক্ষা')&&n==='বিজ্ঞান'));
     h+='<h4>বিভাগ</h4><div class="g d">'+DV.map(d=>btn('dv',d,d===dv)).join('')+'</div><h4>বিষয়</h4><div class="g s">'
-      +(subs.map((n,i)=>'<button type="button" data-sub="'+esc(n)+'" style="--c:'+COL[i%4]+'" class="'+(sel.value===n?'on':'')+'"><b>'+esc(n)+'</b><small>'+[['MCQ','mcq'],['CQ','cq'],isMathCQSubject(n)?['SQ','sq']:['অনুধাবনমূলক','understanding']].map(t=>t[0]+' '+bn(count[n+'|'+t[1]]||0)).join('<br>')+'<br>'+bn(SYLLABUS[n].length)+' অধ্যায়</small></button>').join('')||'<p>এই বিভাগে এখনো কোনো বিষয় নেই।</p>')+'</div>';
+      +(subs.map((n,i)=>'<button type="button" data-sub="'+esc(n)+'" style="--c:'+COL[i%4]+'" class="'+(sel.value===n?'on':'')+'"><b>'+esc(n)+'</b><small>'+[['MCQ','mcq'],['CQ','cq'],isMathCQSubject(n)?['SQ','sq']:['অনুধাবনমূলক','understanding']].map(t=>t[0]+' '+bn(count[n+'|'+t[1]]||0)).join('<br>')+'<br>'+bn(SYLLABUS[n].length)+' অধ্যায়</small></button>').join('')||'<p>এই বিভাগে এখনো কোনো বিষয় নেই।</p>')
+      +(dv==='মানবিক'?['বাংলাদেশের ইতিহাস ও বিশ্বসভ্যতা','ভূগোল ও পরিবেশ'].filter(n=>!SYLLABUS[n]).map((n,i)=>'<button type="button" style="--c:'+COL[(subs.length+i)%4]+'"><b>'+n+'</b><small>অধ্যায় শীঘ্রই</small></button>').join(''):'')+'</div>';
+    show=subs.includes(sel.value);
+    if(!show) h+='<p style="text-align:center;margin:16px 0 0">👆 একটি বিষয় বেছে নিন</p>';
   } else {
     const soon=a=>'<div class="g s">'+a.map((n,i)=>'<button type="button" style="--c:'+COL[i%4]+'"><b>'+n+'</b><small>অধ্যায় শীঘ্রই</small></button>').join('')+'</div>';
     const junior=['বাংলা প্রথম পত্র','বাংলা দ্বিতীয় পত্র','English 1st Paper','English 2nd Paper','গণিত','বিজ্ঞান','বাংলাদেশ ও বিশ্বপরিচয়','তথ্য ও যোগাযোগ প্রযুক্তি','ধর্ম ও নৈতিক শিক্ষা','কৃষিশিক্ষা','গার্হস্থ্য বিজ্ঞান'];
@@ -825,7 +830,7 @@ function draw(){
     else h+='<p style="text-align:center;margin:18px 0">'+esc(cls)+' — শীঘ্রই আসছে।</p>';
   }
   if(h!==last){ box.innerHTML=last=h; }
-  for(const id of ['chapterCard','chapterView']) document.getElementById(id).style.display=cls==='এসএসসি'?'':'none';
+  for(const id of ['chapterCard','chapterView']) document.getElementById(id).style.display=show?'':'none';
 }
 document.getElementById('homeCard').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
@@ -14853,8 +14858,8 @@ setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.g
  box.style.display=!pop&&cards().length?'flex':'none'; { const bar=document.getElementById('stickyBar'), up=bar&&bar.getClientRects().length; const bt=up?(window.innerHeight-bar.getBoundingClientRect().top+8)+'px':''; box.style.bottom=bt||'calc(86px + env(safe-area-inset-bottom,0px))'; pad.style.bottom=box.style.bottom; } if(box.style.display==='none') pad.style.display='none'; },700);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v89</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v89</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v90</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v90</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
