@@ -2,7 +2,7 @@
 
 <html lang="bn" translate="no" class="notranslate">
 <head>
-<meta name="ssc-build" content="v88">
+<meta name="ssc-build" content="v89">
 <meta name="google" content="notranslate">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
@@ -821,7 +821,7 @@ function draw(){
     const junior=['বাংলা প্রথম পত্র','বাংলা দ্বিতীয় পত্র','English 1st Paper','English 2nd Paper','গণিত','বিজ্ঞান','বাংলাদেশ ও বিশ্বপরিচয়','তথ্য ও যোগাযোগ প্রযুক্তি','ধর্ম ও নৈতিক শিক্ষা','কৃষিশিক্ষা','গার্হস্থ্য বিজ্ঞান'];
     const hsc={'সাধারণ':['বাংলা','English','তথ্য ও যোগাযোগ প্রযুক্তি'],'বিজ্ঞান':['পদার্থবিজ্ঞান','রসায়ন','জীববিজ্ঞান','উচ্চতর গণিত'],'ব্যবসায় শিক্ষা':['হিসাববিজ্ঞান','ব্যবসায় সংগঠন ও ব্যবস্থাপনা','ফিন্যান্স, ব্যাংকিং ও বিমা','উৎপাদন ব্যবস্থাপনা ও বিপণন'],'মানবিক':['ইতিহাস','ইসলামের ইতিহাস ও সংস্কৃতি','পৌরনীতি ও সুশাসন','অর্থনীতি','যুক্তিবিদ্যা','ভূগোল','সমাজবিজ্ঞান','সমাজকর্ম']};
     if(cls.includes('শ্রেণি')) h+='<h4>বিষয়</h4>'+soon(junior);
-    else if(cls==='এইচএসসি') h+='<h4>বিভাগ</h4><div class="g d">'+DV.map(d=>btn('dv',d,d===dv)).join('')+'</div><h4>বিষয়</h4>'+soon(hsc[dv]||[]);
+    else if(cls==='এইচএসসি') h+='<h4>বিভাগ</h4><div class="g d">'+DV.map(d=>btn('dv',d,d===dv)).join('')+'</div><h4>বিষয়</h4>'+soon((hsc[dv]||[]).flatMap(n=>n==='তথ্য ও যোগাযোগ প্রযুক্তি'?[n]:[n+' ১ম পত্র',n+' ২য় পত্র']));
     else h+='<p style="text-align:center;margin:18px 0">'+esc(cls)+' — শীঘ্রই আসছে।</p>';
   }
   if(h!==last){ box.innerHTML=last=h; }
@@ -14853,8 +14853,8 @@ setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.g
  box.style.display=!pop&&cards().length?'flex':'none'; { const bar=document.getElementById('stickyBar'), up=bar&&bar.getClientRects().length; const bt=up?(window.innerHeight-bar.getBoundingClientRect().top+8)+'px':''; box.style.bottom=bt||'calc(86px + env(safe-area-inset-bottom,0px))'; pad.style.bottom=box.style.bottom; } if(box.style.display==='none') pad.style.display='none'; },700);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v88</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v88</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v89</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v89</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
