@@ -2,7 +2,7 @@
 
 <html lang="bn">
 <head>
-<meta name="ssc-build" content="v81">
+<meta name="ssc-build" content="v82">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com https://www.googleapis.com https://apis.google.com https://content.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net https://unpkg.com https://tessdata.projectnaptha.com https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.firebaseio.com; worker-src 'self' blob:; frame-src 'self' blob: about: https://accounts.google.com https://apis.google.com https://content.googleapis.com https://*.firebaseapp.com https://*.web.app; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -5129,9 +5129,24 @@ function __stimCleanV46(t){
  if(m&&x.length>m[0].length+5) x=x.slice(m[0].length).trim();
  return x;
 }
+/* V82: বাক্যের শেষের সংখ্যা ("ল.সা.গু. 75। সংখ্যা...", "5 : 3। রীনার...") যেন নতুন প্রশ্নের নম্বর মনে না হয় */
+function protectSentenceNumbers(text){
+ const bn=v=>Number(String(v).replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d)));
+ return String(text||"").replace(/[\u200B\uFEFF]/g,"").split("\n").map(line=>{
+  const head=line.match(/^\s*(?:\*\*)?\s*([0-9০-৯]{1,4})\s*[।.)]/);
+  return line.replace(/([0-9০-৯]{1,4})([ \t]?)।/g,(m,num,sp,off)=>{
+   const before=line.slice(0,off);
+   if(!/[\u0985-\u09B9]/.test(before)) return m;                       // লাইনের শুরুর প্রশ্ন নম্বর
+   if(/(?:^|\s|\()[কখগঘ]\s*[).]\s|উত্তর\s*[:：]/.test(before)) return m;   // অপশন/উত্তরের পরে সত্যিকারের পরের প্রশ্ন থাকতে পারে
+   if(head&&bn(num)===bn(head[1])+1) return m;                           // একই লাইনে পরের প্রশ্ন
+   return num+sp+"\uE001";
+  });
+ }).join("\n");
+}
+function restoreSentenceNumbers(v){ return typeof v==="string"?v.replace(/\uE001/g,"।"):Array.isArray(v)?v.map(restoreSentenceNumbers):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,restoreSentenceNumbers(x)])):v; }
 function saveBulkQuestionText(){
  const selectedType=activeQuestionType||"mcq";
- let raw=stripAiNotesText(fixLostNewlines(document.getElementById("bulkQuestionText")?.value||"")).replace(/[ \t]*\bPDF\s*\+\s*[0-9০-৯]+\b/giu,"");
+ let raw=stripAiNotesText(fixLostNewlines(protectSentenceNumbers(document.getElementById("bulkQuestionText")?.value||""))).replace(/[ \t]*\bPDF\s*\+\s*[0-9০-৯]+\b/giu,"");
  try{ raw=fixUnnumberedMcqText(raw); }catch(e){ console.warn("fixUnnumberedMcqText",e); }   // V42: নম্বরহীন (চ্যাট থেকে copy) MCQ ঠিক করা
  const typedBlocks=splitTypedPastedQuestionBlocks(raw);
  const blocks=typedBlocks.map(x=>x.block);
@@ -5440,7 +5455,7 @@ function saveBulkQuestionText(){
  }
  attachDetachedStimuliToDrafts(raw,drafts);
  applyAnswerKeyV29(raw,drafts);
- bulkDetectedDrafts=drafts;
+ bulkDetectedDrafts=restoreSentenceNumbers(drafts);
  bulkPasteActiveFilter=(selectedType==="all"||new Set(drafts.map(d=>d.type)).size>1||!drafts.some(d=>d.type===selectedType))?"all":selectedType;
  window.bulkSkippedBlocksV7=skippedListV7; window.bulkSkippedHdrV7=skippedHdrV7; /* V35: alert-এর বদলে Recheck-এর ভেতরে তালিকা দেখানো হয় */
  if(!drafts.length){alert("প্রশ্ন শনাক্ত হয়নি। CQ-এর জন্য উদ্দীপক ও (ক)-(ঘ), MCQ-এর জন্য চারটি option ও উত্তর দিন।");return;}
@@ -14777,8 +14792,8 @@ setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.g
  box.style.display=!pop&&cards().length?'flex':'none'; { const bar=document.getElementById('stickyBar'), up=bar&&bar.getClientRects().length; const bt=up?(window.innerHeight-bar.getBoundingClientRect().top+8)+'px':''; box.style.bottom=bt||'calc(86px + env(safe-area-inset-bottom,0px))'; pad.style.bottom=box.style.bottom; } if(box.style.display==='none') pad.style.display='none'; },700);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v81</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v81</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v82</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v82</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
