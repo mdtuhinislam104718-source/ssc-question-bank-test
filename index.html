@@ -2,7 +2,7 @@
 
 <html lang="bn" translate="no" class="notranslate">
 <head>
-<meta name="ssc-build" content="v91">
+<meta name="ssc-build" content="v92">
 <meta name="google" content="notranslate">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
@@ -818,7 +818,7 @@ function draw(){
     const subs=Object.keys(SYLLABUS).filter(n=>group(n)===dv||(dv==='বিজ্ঞান'&&/বিশ্বপরিচ/.test(n))||((dv==='মানবিক'||dv==='ব্যবসায় শিক্ষা')&&n==='বিজ্ঞান'));
     h+='<h4>বিভাগ</h4><div class="g d">'+DV.map(d=>btn('dv',d,d===dv)).join('')+'</div><h4>বিষয়</h4><div class="g s">'
       +(subs.map((n,i)=>'<button type="button" data-sub="'+esc(n)+'" style="--c:'+COL[i%4]+'" class="'+(sel.value===n?'on':'')+'"><b>'+esc(n)+'</b><small>'+[['MCQ','mcq'],['CQ','cq'],isMathCQSubject(n)?['SQ','sq']:['অনুধাবনমূলক','understanding']].map(t=>t[0]+' '+bn(count[n+'|'+t[1]]||0)).join('<br>')+'<br>'+bn(SYLLABUS[n].length)+' অধ্যায়</small></button>').join('')||'<p>এই বিভাগে এখনো কোনো বিষয় নেই।</p>')
-      +(dv==='মানবিক'?['বাংলাদেশের ইতিহাস ও বিশ্বসভ্যতা','ভূগোল ও পরিবেশ'].filter(n=>!SYLLABUS[n]).map((n,i)=>'<button type="button" style="--c:'+COL[(subs.length+i)%4]+'"><b>'+n+'</b><small>অধ্যায় শীঘ্রই</small></button>').join(''):'')+'</div>';
+      +(dv==='মানবিক'?['বাংলাদেশের ইতিহাস ও বিশ্বসভ্যতা','ভূগোল ও পরিবেশ'].filter(n=>!SYLLABUS[n]).map((n,i)=>'<button type="button" data-new="'+n+'" style="--c:'+COL[(subs.length+i)%4]+'"><b>'+n+'</b><small>অধ্যায় শীঘ্রই</small></button>').join(''):'')+'</div>';
     show=subs.includes(sel.value);
     if(!show) h+='<p style="text-align:center;margin:16px 0 0">👆 একটি বিষয় বেছে নিন</p>';
   } else {
@@ -834,6 +834,7 @@ function draw(){
 }
 document.getElementById('homeCard').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.new&&document.body.dataset.role==='admin') qbEditChapter(b.dataset.new);
   if(b.dataset.cls) cls=b.dataset.cls;
   if(b.dataset.dv) dv=b.dataset.dv;
   try{ localStorage.setItem('qbClass',cls); localStorage.setItem('qbDiv',dv); }catch(e){}
@@ -849,6 +850,8 @@ setInterval(draw,1500); window.addEventListener('load',draw);
 </section>
 <section class="card hidden" id="chapterCard">
 <h3 id="subjectTitle"></h3>
+<div class="qbAdmin" style="display:flex;gap:8px;margin-bottom:8px"><button type="button" onclick="qbEditChapter(document.getElementById('subjectSelect').value)">➕ অধ্যায় যোগ</button><button type="button" class="light" onclick="qbEditChapter(document.getElementById('subjectSelect').value,true)">🗑️ অধ্যায় মুছুন</button></div>
+<style>body:not([data-role="admin"]) .qbAdmin{display:none!important}</style>
 <select id="chapterSelect" onchange="chapterChanged()"></select>
 <div id="subChapterFilterWrap" class="hidden" style="margin-top:10px"><label for="subChapterFilter"><b>📚 উপ-অধ্যায় / অনুশীলনী</b></label><select id="subChapterFilter" onchange="syncAddSubChapterFromFilter();renderChapter()" style="width:100%"><option value="">এই অধ্যায়ের সব অংশ</option></select></div>
 <div id="questionTypeSelectWrap" class="hidden" style="margin-top:10px">
@@ -2394,6 +2397,38 @@ function chapterLabel(sub,key){
  'পৌরনীতি ও নাগরিকতা':'পৌরনীতি ও নাগরিকতা|নাগরিক ও নাগরিকতা|আইন, স্বাধীনতা ও সাম্য|রাষ্ট্র ও সরকার ব্যবস্থা|সংবিধান|বাংলাদেশের সরকার ব্যবস্থা|গণতন্ত্রে রাজনৈতিক দল ও নির্বাচন|বাংলাদেশের স্থানীয় সরকার ব্যবস্থা|নাগরিক সমস্যা ও আমাদের করণীয়|স্বাধীন বাংলাদেশের অভ্যুদয়ে নাগরিক চেতনা'};
  const m=String(key).match(/([0-9]+)\s*$/), name=m&&T[sub]&&T[sub].split('|')[m[1]-1];
  return name&&!key.includes(':')?key.replace(/[0-9]+\s*$/,d=>d.replace(/[0-9]/g,c=>'০১২৩৪৫৬৭৮৯'[c]))+': '+name:key;
+}
+let qbExtra={};
+window.qbApplyChapters=function(add){
+  if(typeof SYLLABUS==='undefined') return;
+  const sel=document.getElementById('subjectSelect'), ch=document.getElementById('chapterSelect');
+  for(const [sub,list] of Object.entries(qbExtra)) if(SYLLABUS[sub]) for(const n of list){ const i=SYLLABUS[sub].indexOf(n); if(i>=0&&!(add[sub]||[]).includes(n)) SYLLABUS[sub].splice(i,1); }
+  qbExtra=add;
+  for(const [sub,list] of Object.entries(add)){
+    if(!SYLLABUS[sub]){ if(!list.length) continue; SYLLABUS[sub]=[]; }
+    if(sel&&![...sel.options].some(o=>o.value===sub)) sel.add(new Option(sub,sub));
+    for(const n of list) if(!SYLLABUS[sub].includes(n)) SYLLABUS[sub].push(n);
+  }
+  if(ch&&sel&&sel.value&&SYLLABUS[sel.value]){
+    const cur=ch.value; while(ch.options.length>1) ch.remove(1);
+    SYLLABUS[sel.value].forEach(k=>ch.add(new Option(chapterLabel(sel.value,k),k))); ch.value=cur;
+  }
+  try{ localStorage.setItem('qbChapters',JSON.stringify(add)); }catch(e){}
+};
+window.addEventListener('load',()=>{ try{ window.qbApplyChapters(JSON.parse(localStorage.getItem('qbChapters')||'{}')); }catch(e){} });
+async function qbEditChapter(sub,remove){
+  if(!sub) return;
+  let name;
+  if(remove){
+    const own=qbExtra[sub]||[]; if(!own.length) return alert('এই বিষয়ে আপনার যোগ করা কোনো অধ্যায় নেই।');
+    name=own[Number(prompt('কোনটা মুছবেন? নম্বর লিখুন\n'+own.map((n,i)=>(i+1)+'. '+n).join('\n')))-1]; if(!name) return;
+    if(getChapterQuestions(sub,name).length) return alert('এই অধ্যায়ে প্রশ্ন আছে, তাই মোছা যাবে না।');
+  } else {
+    const t=(prompt(sub+' — নতুন অধ্যায়ের নাম লিখুন')||'').trim(); if(!t) return;
+    name=/^অধ্যায়|^অধ্যায়/.test(t)?t:'অধ্যায় '+((SYLLABUS[sub]||[]).length+1)+': '+t;
+  }
+  if(!window.qbSaveChapter) return alert('Login করার পর চেষ্টা করুন।');
+  try{ await window.qbSaveChapter(sub,name,remove); }catch(e){ alert('Save হয়নি: '+e.message); }
 }
 function subjectChanged(){
   const sel=document.getElementById("subjectSelect");
@@ -14283,6 +14318,14 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   const CHUNK_BYTES = 450000, CHUNK_MAX_ITEMS = 25, IMG_MIN = 60000, IMG_PART = 700000;
   let pushing = false, syncStarted = false, lastSig = "";
   const bankRef = () => fbDb.collection("banks").doc(BANK_DOC_ID);
+/* V92: Admin-এর যোগ করা অধ্যায় — আলাদা doc-এ, সবার কাছে sync হয় */
+{ const ref=()=>fbDb.collection("banks").doc(BANK_DOC_ID+"-chapters");
+  let listening=false;
+  const tick=setInterval(()=>{ if(listening||!fbDb||!fbUser) return; listening=true;
+    ref().onSnapshot(d=>window.qbApplyChapters((d.data()||{}).add||{}), e=>{ listening=false; console.warn("chapters",e); clearInterval(tick); }); },1500);
+  window.qbSaveChapter=(sub,name,remove)=>{ const f=firebase.firestore.FieldValue;
+    return ref().set({add:{[sub]:remove?f.arrayRemove(name):f.arrayUnion(name)}},{merge:true}); };
+}
   const col = n => bankRef().collection(n);
   const canWrite = () => fbUserRole === "admin" || fbUserRole === "editor";
   const isAdminNow = () => fbUserRole === "admin";
@@ -14868,8 +14911,8 @@ setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.g
  box.style.display=!pop&&cards().length?'flex':'none'; { const bar=document.getElementById('stickyBar'), up=bar&&bar.getClientRects().length; const bt=up?(window.innerHeight-bar.getBoundingClientRect().top+8)+'px':''; box.style.bottom=bt||'calc(86px + env(safe-area-inset-bottom,0px))'; pad.style.bottom=box.style.bottom; } if(box.style.display==='none') pad.style.display='none'; },700);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v91</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v91</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v92</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v92</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
