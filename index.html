@@ -2,7 +2,7 @@
 
 <html lang="bn" translate="no" class="notranslate">
 <head>
-<meta name="ssc-build" content="v92">
+<meta name="ssc-build" content="v93">
 <meta name="google" content="notranslate">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
@@ -834,7 +834,7 @@ function draw(){
 }
 document.getElementById('homeCard').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
-  if(b.dataset.new&&document.body.dataset.role==='admin') qbEditChapter(b.dataset.new);
+  if(b.dataset.new&&document.body.dataset.role==='admin') qbEditChapter(b.dataset.new,'add');
   if(b.dataset.cls) cls=b.dataset.cls;
   if(b.dataset.dv) dv=b.dataset.dv;
   try{ localStorage.setItem('qbClass',cls); localStorage.setItem('qbDiv',dv); }catch(e){}
@@ -850,7 +850,7 @@ setInterval(draw,1500); window.addEventListener('load',draw);
 </section>
 <section class="card hidden" id="chapterCard">
 <h3 id="subjectTitle"></h3>
-<div class="qbAdmin" style="display:flex;gap:8px;margin-bottom:8px"><button type="button" onclick="qbEditChapter(document.getElementById('subjectSelect').value)">➕ অধ্যায় যোগ</button><button type="button" class="light" onclick="qbEditChapter(document.getElementById('subjectSelect').value,true)">🗑️ অধ্যায় মুছুন</button></div>
+<div class="qbAdmin" style="display:flex;gap:8px;margin-bottom:8px"><button type="button" onclick="qbEditChapter(document.getElementById('subjectSelect').value,'add')">➕ যোগ</button><button type="button" onclick="qbEditChapter(document.getElementById('subjectSelect').value,'edit')">✏️ নাম edit</button><button type="button" class="light" onclick="qbEditChapter(document.getElementById('subjectSelect').value,'del')">🗑️ মুছুন</button></div>
 <style>body:not([data-role="admin"]) .qbAdmin{display:none!important}</style>
 <select id="chapterSelect" onchange="chapterChanged()"></select>
 <div id="subChapterFilterWrap" class="hidden" style="margin-top:10px"><label for="subChapterFilter"><b>📚 উপ-অধ্যায় / অনুশীলনী</b></label><select id="subChapterFilter" onchange="syncAddSubChapterFromFilter();renderChapter()" style="width:100%"><option value="">এই অধ্যায়ের সব অংশ</option></select></div>
@@ -2389,7 +2389,8 @@ function initSubjectDropdown(){
   }catch(e){ console.error("Subject dropdown init failed",e); }
 }
 /* V91: শুধু দেখানোর নাম; save হয় আগের "অধ্যায় N" নামেই। বইয়ের সাথে মিলিয়ে নিন। */
-function chapterLabel(sub,key){
+function chapterLabel(sub,key){ return (qbDoc.label&&qbDoc.label[sub]&&qbDoc.label[sub][key])||chapterLabelBase(sub,key); }
+function chapterLabelBase(sub,key){
  const T={
  'তথ্য ও যোগাযোগ প্রযুক্তি':'তথ্য ও যোগাযোগ প্রযুক্তি এবং আমাদের বাংলাদেশ|কম্পিউটার ও কম্পিউটার ব্যবহারকারীর নিরাপত্তা|আমার শিক্ষায় ইন্টারনেট|আমার লেখালেখি ও হিসাব|মাল্টিমিডিয়া ও গ্রাফিক্স|ডেটাবেজ-এর ব্যবহার',
  'বিজ্ঞান':'উন্নততর জীবনধারা|জীবনের জন্য পানি|হৃদযন্ত্রের যত কথা|নবজীবনের সূচনা|দেখতে হলে আলো চাই|পলিমার|অম্ল, ক্ষারক ও লবণের ব্যবহার|আমাদের সম্পদ|দুর্যোগের সাথে বসবাস|এসো বলকে জানি|জীবপ্রযুক্তি',
@@ -2398,37 +2399,56 @@ function chapterLabel(sub,key){
  const m=String(key).match(/([0-9]+)\s*$/), name=m&&T[sub]&&T[sub].split('|')[m[1]-1];
  return name&&!key.includes(':')?key.replace(/[0-9]+\s*$/,d=>d.replace(/[0-9]/g,c=>'০১২৩৪৫৬৭৮৯'[c]))+': '+name:key;
 }
-let qbExtra={};
-window.qbApplyChapters=function(add){
+var qbDoc={}; const qbBase={};
+window.qbApplyChapters=function(doc){
   if(typeof SYLLABUS==='undefined') return;
+  qbDoc=doc||{}; const add=qbDoc.add||{}, hide=qbDoc.hide||{};
   const sel=document.getElementById('subjectSelect'), ch=document.getElementById('chapterSelect');
-  for(const [sub,list] of Object.entries(qbExtra)) if(SYLLABUS[sub]) for(const n of list){ const i=SYLLABUS[sub].indexOf(n); if(i>=0&&!(add[sub]||[]).includes(n)) SYLLABUS[sub].splice(i,1); }
-  qbExtra=add;
-  for(const [sub,list] of Object.entries(add)){
-    if(!SYLLABUS[sub]){ if(!list.length) continue; SYLLABUS[sub]=[]; }
+  for(const sub of new Set([...Object.keys(SYLLABUS),...Object.keys(add)])){
+    if(!SYLLABUS[sub]){ if(!(add[sub]||[]).length) continue; SYLLABUS[sub]=[]; qbBase[sub]=[]; }
+    if(!qbBase[sub]) qbBase[sub]=[...SYLLABUS[sub]];
+    const list=[...new Set([...qbBase[sub],...(add[sub]||[])])].filter(k=>!(hide[sub]||[]).includes(k));
+    SYLLABUS[sub].splice(0,SYLLABUS[sub].length,...list);
     if(sel&&![...sel.options].some(o=>o.value===sub)) sel.add(new Option(sub,sub));
-    for(const n of list) if(!SYLLABUS[sub].includes(n)) SYLLABUS[sub].push(n);
   }
   if(ch&&sel&&sel.value&&SYLLABUS[sel.value]){
     const cur=ch.value; while(ch.options.length>1) ch.remove(1);
-    SYLLABUS[sel.value].forEach(k=>ch.add(new Option(chapterLabel(sel.value,k),k))); ch.value=cur;
+    SYLLABUS[sel.value].forEach(k=>ch.add(new Option(chapterLabel(sel.value,k),k)));
+    ch.value=cur; if(ch.value!==cur){ ch.value=''; ch.dispatchEvent(new Event('change')); }
   }
-  try{ localStorage.setItem('qbChapters',JSON.stringify(add)); }catch(e){}
+  try{ localStorage.setItem('qbChapters2',JSON.stringify(qbDoc)); }catch(e){}
 };
-window.addEventListener('load',()=>{ try{ window.qbApplyChapters(JSON.parse(localStorage.getItem('qbChapters')||'{}')); }catch(e){} });
-async function qbEditChapter(sub,remove){
+window.addEventListener('load',()=>{ try{ window.qbApplyChapters(JSON.parse(localStorage.getItem('qbChapters2')||'{}')); }catch(e){} });
+/* V93: mode = add | edit | del. ভেতরের নাম (key) বদলায় না, তাই প্রশ্ন ঠিক থাকে */
+async function qbEditChapter(sub,mode){
   if(!sub) return;
-  let name;
-  if(remove){
-    const own=qbExtra[sub]||[]; if(!own.length) return alert('এই বিষয়ে আপনার যোগ করা কোনো অধ্যায় নেই।');
-    name=own[Number(prompt('কোনটা মুছবেন? নম্বর লিখুন\n'+own.map((n,i)=>(i+1)+'. '+n).join('\n')))-1]; if(!name) return;
-    if(getChapterQuestions(sub,name).length) return alert('এই অধ্যায়ে প্রশ্ন আছে, তাই মোছা যাবে না।');
+  if(!window.qbSaveChapters) return alert('Login করার পর চেষ্টা করুন।');
+  const f=()=>firebase.firestore.FieldValue, key=document.getElementById('chapterSelect').value;
+  const bn=n=>String(n).replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+  let patch;
+  if(mode==='edit'||mode==='del'){
+    if(!key) return alert('আগে নিচের list থেকে অধ্যায়টা বেছে নিন।');
+    const label=chapterLabel(sub,key);
+    if(mode==='del'){
+      if(getChapterQuestions(sub,key).length) return alert('এই অধ্যায়ে প্রশ্ন আছে, তাই মোছা যাবে না। আগে প্রশ্নগুলো সরান।');
+      if(!confirm('"'+label+'" অধ্যায়টা মুছবেন?')) return;
+      patch={hide:{[sub]:f().arrayUnion(key)}};
+    } else {
+      const i=label.indexOf(':'), head=i>0?label.slice(0,i):label;
+      const t=(prompt(head+' — নতুন নাম লিখুন', i>0?label.slice(i+1).trim():'')||'').trim(); if(!t) return;
+      patch={label:{[sub]:{[key]:head+': '+t}}};
+    }
   } else {
-    const t=(prompt(sub+' — নতুন অধ্যায়ের নাম লিখুন')||'').trim(); if(!t) return;
-    name=/^অধ্যায়|^অধ্যায়/.test(t)?t:'অধ্যায় '+((SYLLABUS[sub]||[]).length+1)+': '+t;
+    const gone=(qbDoc.hide&&qbDoc.hide[sub])||[];
+    if(gone.length&&confirm('আগে মোছা অধ্যায় ফিরিয়ে আনবেন?\n'+gone.map(k=>chapterLabel(sub,k)).join('\n'))) patch={hide:{[sub]:f().delete()}};
+    else {
+      const t=(prompt(sub+' — নতুন অধ্যায়ের নাম লিখুন')||'').trim(); if(!t) return;
+      const used=[...(qbBase[sub]||SYLLABUS[sub]||[]),...((qbDoc.add||{})[sub]||[])];
+      let n=used.length+1; while(used.includes('অধ্যায় '+n)) n++;
+      patch={add:{[sub]:f().arrayUnion('অধ্যায় '+n)},label:{[sub]:{['অধ্যায় '+n]:'অধ্যায় '+bn(n)+': '+t}}};
+    }
   }
-  if(!window.qbSaveChapter) return alert('Login করার পর চেষ্টা করুন।');
-  try{ await window.qbSaveChapter(sub,name,remove); }catch(e){ alert('Save হয়নি: '+e.message); }
+  try{ await window.qbSaveChapters(patch); }catch(e){ alert('Save হয়নি: '+e.message); }
 }
 function subjectChanged(){
   const sel=document.getElementById("subjectSelect");
@@ -14322,9 +14342,8 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
 { const ref=()=>fbDb.collection("banks").doc(BANK_DOC_ID+"-chapters");
   let listening=false;
   const tick=setInterval(()=>{ if(listening||!fbDb||!fbUser) return; listening=true;
-    ref().onSnapshot(d=>window.qbApplyChapters((d.data()||{}).add||{}), e=>{ listening=false; console.warn("chapters",e); clearInterval(tick); }); },1500);
-  window.qbSaveChapter=(sub,name,remove)=>{ const f=firebase.firestore.FieldValue;
-    return ref().set({add:{[sub]:remove?f.arrayRemove(name):f.arrayUnion(name)}},{merge:true}); };
+    ref().onSnapshot(d=>window.qbApplyChapters(d.data()||{}), e=>{ listening=false; console.warn("chapters",e); clearInterval(tick); }); },1500);
+  window.qbSaveChapters=patch=>ref().set(patch,{merge:true});
 }
   const col = n => bankRef().collection(n);
   const canWrite = () => fbUserRole === "admin" || fbUserRole === "editor";
@@ -14911,8 +14930,8 @@ setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.g
  box.style.display=!pop&&cards().length?'flex':'none'; { const bar=document.getElementById('stickyBar'), up=bar&&bar.getClientRects().length; const bt=up?(window.innerHeight-bar.getBoundingClientRect().top+8)+'px':''; box.style.bottom=bt||'calc(86px + env(safe-area-inset-bottom,0px))'; pad.style.bottom=box.style.bottom; } if(box.style.display==='none') pad.style.display='none'; },700);
 })();
 </script>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v92</div><style>@media print{#sscVer{display:none!important}}</style>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v92</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v93</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v93</div><style>@media print{#sscVer{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
