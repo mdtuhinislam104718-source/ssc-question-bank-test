@@ -2,7 +2,7 @@
 
 <html lang="bn" translate="no" class="notranslate">
 <head>
-<meta name="ssc-build" content="v96">
+<meta name="ssc-build" content="v97">
 <meta name="google" content="notranslate">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
@@ -1200,6 +1200,7 @@ setInterval(draw,1500); window.addEventListener('load',draw);
 <h3>Question Paper-এর তথ্য</h3>
 <label>School / College / Coaching-এর নাম <span class="small">(ঐচ্ছিক)</span></label><input id="printInstitute" placeholder="প্রতিষ্ঠানের নাম" oninput="try{localStorage.setItem('qb_institute',this.value)}catch(e){}"/>
 <script>try{document.getElementById('printInstitute').value=localStorage.getItem('qb_institute')||''}catch(e){}</script>
+<label>Class / শ্রেণি</label><input id="printClass" placeholder="শ্রেণি"/>
 <label>Title</label><input id="printTitle" value="Model Test"/>
 <label>Subject</label><input id="printSubject"/>
 <label>Chapter</label><input id="printChapter"/>
@@ -12401,7 +12402,9 @@ function preparePrint(){
 
   document.getElementById("printTime").value="";
   document.getElementById("printTitle").value="Model Test";
-  document.getElementById("printProfileName").value=profile.name||"";
+  /* V97: বাছাই করা প্রশ্ন থেকে শ্রেণি নিজে বসে; চাইলে বদলানো যায় */
+document.getElementById("printClass").value=qbSelectedClasses();
+document.getElementById("printProfileName").value=profile.name||"";
   document.getElementById("printProfileDept").value=profile.dept||"";
   document.getElementById("printProfileUniversity").value=profile.university||"";
   document.getElementById("printProfileSession").value=profile.session||"";
@@ -12413,7 +12416,7 @@ function preparePrint(){
 function closePrint(){document.getElementById("printDialog").classList.add("hidden");}
 /* V78: শিক্ষকের তথ্যের উপরের সব ঘর পূরণ না করলে প্রশ্নপত্র তৈরি হবে না */
 function printFormComplete(){
-  const need=[['printTitle','Title'],['printSubject','Subject'],['printChapter','Chapter'],['printCqAnsCount','CQ কয়টি উত্তর করতে হবে','printCqAnsWrap'],['printSqAnsCount','SQ কয়টি উত্তর করতে হবে','printSqAnsWrap'],['printUndAnsCount','অনুধাবনমূলক কয়টি উত্তর করতে হবে','printUndAnsWrap'],['printMarks','Total Marks'],['printTime','Time'],['printQuestionsPerPage','প্রতি পৃষ্ঠায় প্রশ্নের সংখ্যা']];
+  const need=[['printClass','Class / শ্রেণি'],['printTitle','Title'],['printSubject','Subject'],['printChapter','Chapter'],['printCqAnsCount','CQ কয়টি উত্তর করতে হবে','printCqAnsWrap'],['printSqAnsCount','SQ কয়টি উত্তর করতে হবে','printSqAnsWrap'],['printUndAnsCount','অনুধাবনমূলক কয়টি উত্তর করতে হবে','printUndAnsWrap'],['printMarks','Total Marks'],['printTime','Time'],['printQuestionsPerPage','প্রতি পৃষ্ঠায় প্রশ্নের সংখ্যা']];
   const missing=[];
   need.forEach(([id,label,wrap])=>{
     const el=document.getElementById(id); if(!el) return;
@@ -12431,9 +12434,10 @@ function printFormComplete(){
   return false;
 }
 /* V96: প্রতিষ্ঠানের নাম (ঐচ্ছিক) ও শ্রেণি — দুই ধরনের print-এই */
+function qbSelectedClasses(){ return [...new Set(getSelectionViewData().map(x=>x.subject).filter(Boolean).map(n=>n.includes(' - ')?n.split(' - ')[0]:'এসএসসি'))].join(', '); }
 function qbPaperTop(){
   const inst=(document.getElementById('printInstitute')?.value||'').trim();
-  const cls=[...new Set(getSelectionViewData().map(x=>x.subject).filter(Boolean).map(n=>n.includes(' - ')?n.split(' - ')[0]:'এসএসসি'))].join(', ');
+  const cls=(document.getElementById('printClass')?.value||'').trim();
   return (inst?`<div style="text-align:center;font-size:20px;font-weight:700;margin:0 0 3px">${esc(inst)}</div>`:'')
     +(cls?`<div style="text-align:center;margin:0 0 4px"><span style="display:inline-block;border:1.5px solid #000;border-radius:4px;padding:2px 14px;font-weight:700">শ্রেণি: ${esc(cls)}</span></div>`:'');
 }
@@ -14943,8 +14947,8 @@ setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.g
  box.style.display=!pop&&cards().length?'flex':'none'; { const bar=document.getElementById('stickyBar'), up=bar&&bar.getClientRects().length; const bt=up?(window.innerHeight-bar.getBoundingClientRect().top+8)+'px':''; box.style.bottom=bt||'calc(86px + env(safe-area-inset-bottom,0px))'; pad.style.bottom=box.style.bottom; } if(box.style.display==='none') pad.style.display='none'; },700);
 })();
 </script>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v96</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v96</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v97</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v97</div><style>@media print{#sscVer{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
