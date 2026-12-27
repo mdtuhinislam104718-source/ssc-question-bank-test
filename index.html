@@ -2,7 +2,7 @@
 
 <html lang="bn" translate="no" class="notranslate">
 <head>
-<meta name="ssc-build" content="v101">
+<meta name="ssc-build" content="v102">
 <meta name="google" content="notranslate">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
@@ -14813,6 +14813,22 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
     }
   };
 
+  /* V102: ৩০ দিন app না খুললে আবার login লাগবে; প্রশ্ন বা শিক্ষকের তথ্য মোছে না */
+  const QB_IDLE_MS = 30*24*60*60*1000;
+  function qbCheckIdle(){
+    try{
+      const last = Number(localStorage.getItem("qb_last_seen")||0), now = Date.now();
+      if(last && now-last > QB_IDLE_MS){ localStorage.setItem("qb_expired","1"); localStorage.removeItem("ssc_authorized_device"); }
+      localStorage.setItem("qb_last_seen", String(now));
+      return localStorage.getItem("qb_expired")==="1";
+    }catch(e){ return false; }
+  }
+  const qbExpiredDone = () => { try{ localStorage.removeItem("qb_expired"); }catch(e){} };
+  qbCheckIdle();
+  document.addEventListener("visibilitychange", () => {
+    if(document.visibilityState==="visible" && qbCheckIdle() && fbUser) location.reload();
+  });
+
   window.addEventListener("load", async () => {
     await window.__dataReady;
     if(typeof firebase === "undefined"){ window.enterOfflineMode(); return; }
@@ -14826,7 +14842,11 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
       fbDb = firebase.firestore();
       fbAuth.onAuthStateChanged(async (user) => {
       authResolved = true;
-        if(!user){
+        if(user && qbCheckIdle()){
+          try{ await fbAuth.signOut(); qbExpiredDone(); alert("৩০ দিনের বেশি app খোলা হয়নি, তাই আবার login করুন।"); }catch(e){ console.warn("idle logout",e); }
+          return;
+        }
+        if(!user){ qbExpiredDone();
           fbUser = null;
           fbUserRole = "none";
           updateAuthUI();
@@ -14950,8 +14970,8 @@ setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.g
  box.style.display=!pop&&cards().length?'flex':'none'; { const bar=document.getElementById('stickyBar'), up=bar&&bar.getClientRects().length; const bt=up?(window.innerHeight-bar.getBoundingClientRect().top+8)+'px':''; box.style.bottom=bt||'calc(86px + env(safe-area-inset-bottom,0px))'; pad.style.bottom=box.style.bottom; } if(box.style.display==='none') pad.style.display='none'; },700);
 })();
 </script>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v101</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v101</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v102</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v102</div><style>@media print{#sscVer{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
