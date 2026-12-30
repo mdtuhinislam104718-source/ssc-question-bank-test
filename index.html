@@ -2,7 +2,7 @@
 
 <html lang="bn" translate="no" class="notranslate">
 <head>
-<meta name="ssc-build" content="v107">
+<meta name="ssc-build" content="v108">
 <meta name="google" content="notranslate">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
@@ -74,7 +74,7 @@ button.light{background:#e9eef7;color:#245a9b;border:1px solid #b8c7df}
 .selectLine input{width:22px;height:22px;margin:0;flex:none}
 .answer{font-size:13px;color:#666;margin-top:6px}
 .bank-answer-box{display:inline-block;min-width:78px;box-sizing:border-box;margin-top:8px;padding:5px 12px;border:1px solid #8796a8;border-radius:5px;background:#f8fafc;color:#222;font-size:13px;line-height:1.35}
-.bank-answer-box b{margin-right:5px}.bank-source-reference{font-size:12px;line-height:1.4;color:#475569;margin-top:5px;padding:5px 8px;background:#f1f6fc;border-left:3px solid #7da5d4;border-radius:4px;overflow-wrap:anywhere}.bank-source-reference b{color:#245a9b}
+.bank-answer-box b{margin-right:5px}.qb-right{background:#dcfce7;color:#166534;font-weight:700;border-radius:6px;padding:2px 8px;margin:1px -8px}.qb-right::after{content:" ✓"}html[data-theme="dark"] .qb-right{background:#14532d!important;color:#dcfce7!important}.bank-source-reference{font-size:12px;line-height:1.4;color:#475569;margin-top:5px;padding:5px 8px;background:#f1f6fc;border-left:3px solid #7da5d4;border-radius:4px;overflow-wrap:anywhere}.bank-source-reference b{color:#245a9b}
 .empty{text-align:center;padding:25px;color:#777}
 .sticky{position:sticky;top:0;z-index:10;background:#fff;box-shadow:0 2px 8px #0002;padding:8px 12px;display:flex;gap:7px;align-items:center}
 .sticky span{flex:1;font-size:16px}
@@ -2923,6 +2923,9 @@ const boardShortName = value => {
     for(const [pattern,short] of aliases) if(pattern.test(normalized)) return short;
     return raw.replace(/\s*বোর্ড$/i,"").replace(/\s*board$/i,"").trim();
   };
+/* V108: আলাদা Ans box নয়, সঠিক option রঙিন; উত্তর না থাকলে আগের box থাকে */
+function qbOptions(x){ const right=String(x.ans||"").trim().toUpperCase();
+  return [..."ABCD"].map((L,i)=>`<div${L===right?' class="qb-right"':''}>${L}) ${renderBankQuestionText((x.opts||[])[i]||"")}</div>`).join(""); }
 function renderQuestionBlock(x,i,numberOffset=0){
   const pid=String(x.id);
   // Compact exam references: combine the same board and year as e.g. "Raj 26".
@@ -2978,7 +2981,7 @@ function renderQuestionBlock(x,i,numberOffset=0){
         </div>
       </div>
     </div>
-    ${(x.type||"mcq")==="mcq"?`<div>A) ${renderBankQuestionText((x.opts||[])[0]||"")}</div><div>B) ${renderBankQuestionText((x.opts||[])[1]||"")}</div><div>C) ${renderBankQuestionText((x.opts||[])[2]||"")}</div><div>D) ${renderBankQuestionText((x.opts||[])[3]||"")}</div><div class="bank-answer-box"><b>Ans:</b> ${esc(String(x.ans||""))}</div>`:(x.type==="cq"?`<div class="cq-stimulus-panel"><div class="cq-stimulus-heading">উদ্দীপক</div><div class="cq-stimulus-body">${renderBankQuestionText(x.stimulus||"")}</div>${x.stimulusImage?`<img class="editPhotoPreview" src="${escAttr(x.stimulusImage)}" alt="উদ্দীপকের ছবি / ডায়াগ্রাম">`:""}</div>${renderCQPartBoxes(x.cqParts,renderBankQuestionText,true,x.subject)}`:`<div class="questionKindLabel" style="margin:8px 0;color:#245a9b;font-weight:700">${x.type==="sq"?(isMathCQSubject(x.subject)?"সংক্ষিপ্ত প্রশ্ন (২ নম্বর)":"সংক্ষিপ্ত প্রশ্ন"):"অনুধাবনমূলক প্রশ্ন"}</div>${x.ansText?`<div class="bank-answer-box"><b>উত্তর:</b> ${renderAnswerHTMLV14(x.ansText)}</div>`:""}`)}
+    ${(x.type||"mcq")==="mcq"?`${qbOptions(x)}${/^[A-D]$/i.test(String(x.ans||"").trim())?"":`<div class="bank-answer-box"><b>Ans:</b> ${esc(String(x.ans||""))}</div>`}`:(x.type==="cq"?`<div class="cq-stimulus-panel"><div class="cq-stimulus-heading">উদ্দীপক</div><div class="cq-stimulus-body">${renderBankQuestionText(x.stimulus||"")}</div>${x.stimulusImage?`<img class="editPhotoPreview" src="${escAttr(x.stimulusImage)}" alt="উদ্দীপকের ছবি / ডায়াগ্রাম">`:""}</div>${renderCQPartBoxes(x.cqParts,renderBankQuestionText,true,x.subject)}`:`<div class="questionKindLabel" style="margin:8px 0;color:#245a9b;font-weight:700">${x.type==="sq"?(isMathCQSubject(x.subject)?"সংক্ষিপ্ত প্রশ্ন (২ নম্বর)":"সংক্ষিপ্ত প্রশ্ন"):"অনুধাবনমূলক প্রশ্ন"}</div>${x.ansText?`<div class="bank-answer-box"><b>উত্তর:</b> ${renderAnswerHTMLV14(x.ansText)}</div>`:""}`)}
     <div class="mcqTools">
       <button class="light" type="button" onclick="${(x.type||"mcq")==="mcq"?`openEdit(${x.id})`:`editNonMCQ(${x.id})`}">✏️ সংশোধন</button>
       <button class="danger" type="button" onclick="deleteOneFromBank(${x.id})">🗑️ Delete</button>
@@ -15035,8 +15038,8 @@ setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.g
  box.style.display=!pop&&cards().length?'flex':'none'; { const bar=document.getElementById('stickyBar'), up=bar&&bar.getClientRects().length; const bt=up?(window.innerHeight-bar.getBoundingClientRect().top+8)+'px':''; box.style.bottom=bt||'calc(86px + env(safe-area-inset-bottom,0px))'; pad.style.bottom=box.style.bottom; } if(box.style.display==='none') pad.style.display='none'; },700);
 })();
 </script>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v107</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v107</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v108</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v108</div><style>@media print{#sscVer{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
