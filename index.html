@@ -2,7 +2,7 @@
 
 <html lang="bn" translate="no" class="notranslate">
 <head>
-<meta name="ssc-build" content="v105">
+<meta name="ssc-build" content="v106">
 <meta name="google" content="notranslate">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
@@ -12469,12 +12469,16 @@ async function qbViewPaper(i){
   const snap=await qbIdb('readonly',st=>st.get(x.at)).catch(()=>null);
   if(!snap) return alert('এই প্রশ্নপত্রের হুবহু কপি নেই (আগের version-এ save করা)। "খুলুন / Print" ব্যবহার করুন।');
   const f=snap.fields, T=t=>renderBankQuestionText(String(t||'')), img=u=>u&&/^(data:image|https?:)/.test(u)?`<img src="${escAttr(u)}" alt="" style="max-width:100%;max-height:220px;display:block;margin:6px 0">`:'';
-  let last='';
-  const body=snap.data.map((q,n)=>{
-    const st=String(q.stimulus||''), head=st&&st!==last?`<div style="background:#fff7e6;border-left:4px solid #f59e0b;padding:8px;margin:12px 0 0"><b>উদ্দীপক</b><div>${T(st)}</div>${img(q.stimulusImage)}</div>`:''; last=st;
+  /* V106: ছাপার মতো একই ক্রম, একই উদ্দীপক-নম্বর, শেষে উত্তরমালা */
+  const rows=addDisplayNumbers(snap.data), answers=[]; let n=0;
+  const one=q=>{ n++; if((q.type||'mcq')==='mcq') answers.push(n+'. '+esc(q.ans||'—'));
     const opts=(q.opts||[]).map((o,k)=>`<div>${'ABCD'[k]||k+1}) ${T(o)}</div>`).join('');
     const parts=typeof q.cqParts==='string'?`<div style="white-space:pre-wrap">${T(q.cqParts)}</div>`:'';
-    return head+`<div style="margin:14px 0"><b>${n+1}. ${T(q.q)}</b>${img(q.image)}${parts}${opts}</div>`; }).join('');
+    return `<div style="margin:14px 0"><b>${n}. ${T(q.q)}</b>${img(q.image)}${parts}${opts}</div>`; };
+  let body=groupMCQsByStimulus(rows).map(g=>{
+    const head=g.stimulus?`<div style="background:#fff7e6;border-left:4px solid #f59e0b;padding:8px;margin:12px 0 0"><b>উদ্দীপক</b><div>${T(getStimulusDisplayText(g.stimulus,rows,g.items))}</div>${img(g.stimulusImage||g.items[0]?.stimulusImage)}</div>`:'';
+    return head+g.items.map(one).join(''); }).join('');
+  if(answers.length) body+=`<div style="border-top:2px solid #111;padding-top:8px;margin-top:20px"><b>উত্তরমালা (MCQ)</b><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px">${answers.map(x=>`<span>${x}</span>`).join('')}</div></div>`;
   const who=[f.printProfileName,f.printProfileDept,f.printProfileUniversity].filter(Boolean).join(', ');
   document.getElementById('qbViewer')?.remove();
   const v=document.createElement('div'); v.id='qbViewer';
@@ -15028,8 +15032,8 @@ setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.g
  box.style.display=!pop&&cards().length?'flex':'none'; { const bar=document.getElementById('stickyBar'), up=bar&&bar.getClientRects().length; const bt=up?(window.innerHeight-bar.getBoundingClientRect().top+8)+'px':''; box.style.bottom=bt||'calc(86px + env(safe-area-inset-bottom,0px))'; pad.style.bottom=box.style.bottom; } if(box.style.display==='none') pad.style.display='none'; },700);
 })();
 </script>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v105</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v105</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v106</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v106</div><style>@media print{#sscVer{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
