@@ -2,7 +2,7 @@
 
 <html lang="bn" translate="no" class="notranslate">
 <head>
-<meta name="ssc-build" content="v102">
+<meta name="ssc-build" content="v103">
 <meta name="google" content="notranslate">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
@@ -792,6 +792,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 </div>
 </details>
 </section>
+<section class="card"><details id="qbPapersBox"><summary style="font-weight:700;cursor:pointer">📁 Saved প্রশ্নপত্র</summary><div id="qbPapers"></div></details></section>
 <section class="card" id="homeCard"></section>
 <style>#homeCard .g{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}#homeCard .d,#homeCard .s{grid-template-columns:repeat(2,minmax(0,1fr))}
 #homeCard button{width:100%;margin:0;padding:14px 6px;border:2px solid transparent;border-radius:12px;background:#eef1f6;color:#111827;font-size:15px}
@@ -12444,10 +12445,38 @@ function qbPaperTop(){
   const inst=(document.getElementById('printInstitute')?.value||'').trim();
   return inst?`<div style="text-align:center;font-size:20px;font-weight:700;margin:0 0 3px">${esc(inst)}</div>`:"";
 }
+/* V103: বানানো প্রশ্নপত্র এই phone-এ save থাকে — প্রশ্নের id আর form-এর লেখা */
+const QB_FIELDS=['printInstitute','printClass','printTitle','printSubject','printChapter','printMarks','printTime'];
+function qbPapers(){ try{ return JSON.parse(localStorage.getItem('qb_papers')||'[]'); }catch(e){ return []; } }
+function qbStorePapers(list){ try{ localStorage.setItem('qb_papers',JSON.stringify(list)); }catch(e){ console.warn('paper save',e); } qbShowPapers(); }
+function qbSavePaper(){
+  const f={}; QB_FIELDS.forEach(k=>f[k]=document.getElementById(k)?.value||'');
+  const paper={at:Date.now(),ids:[...selectedIds],f};
+  const same=x=>JSON.stringify([x.ids,x.f])===JSON.stringify([paper.ids,paper.f]);
+  qbStorePapers([paper,...qbPapers().filter(x=>!same(x))].slice(0,50));
+}
+function qbShowPapers(){
+  const box=document.getElementById('qbPapers'); if(!box) return; const list=qbPapers();
+  box.innerHTML=list.length?list.map((x,i)=>`<div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-top:8px"><b>${esc(x.f.printTitle)}</b> — ${esc(x.f.printSubject)}<div class="small">${esc(x.f.printChapter)} · ${x.ids.length} টি প্রশ্ন · ${new Date(x.at).toLocaleDateString('bn-BD')}</div><div style="display:flex;gap:8px;margin-top:6px"><button type="button" onclick="qbOpenPaper(${i})">খুলুন / Print</button><button type="button" class="light" onclick="qbDeletePaper(${i})">🗑️ মুছুন</button></div></div>`).join(''):'<p class="small">এখনো কোনো প্রশ্নপত্র save হয়নি। Print / Save PDF চাপলে এখানে জমা হবে।</p>';
+}
+function qbDeletePaper(i){ const list=qbPapers(); if(!list[i]||!confirm('এই প্রশ্নপত্রটা তালিকা থেকে মুছবেন? (প্রশ্ন মুছবে না)')) return; list.splice(i,1); qbStorePapers(list); }
+function qbOpenPaper(i){
+  const x=qbPapers()[i]; if(!x) return;
+  if(selectedIds.size&&!confirm('এখন যে প্রশ্নগুলো tick করা আছে, সেগুলোর বদলে saved প্রশ্নপত্রের প্রশ্ন বাছা হবে।')) return;
+  selectedIds.clear(); x.ids.forEach(id=>selectedIds.add(id));
+  localStorage.setItem('ssc_selected_v5',JSON.stringify([...selectedIds]));
+  try{ updateSelectionUI(); }catch(e){} try{ renderChapter(); }catch(e){}
+  const found=getSelectionViewData().length;
+  if(!found) return alert('এই প্রশ্নপত্রের প্রশ্নগুলো আর পাওয়া যাচ্ছে না।');
+  if(found<x.ids.length) alert((x.ids.length-found)+' টি প্রশ্ন আর নেই, বাকিগুলো নেওয়া হলো।');
+  preparePrint(); QB_FIELDS.forEach(k=>{ const el=document.getElementById(k); if(el) el.value=x.f[k]||''; });
+}
+window.addEventListener('load',qbShowPapers);
 async function doPrint(){
   const data=addDisplayNumbers(getSelectionViewData());
   if(!data.length){alert("আগে MCQ select করুন।");closePrint();return;}
   if(!printFormComplete()) return;
+  qbSavePaper();
   const title=document.getElementById("printTitle").value.trim()||"Model Test";
   const subject=document.getElementById("printSubject").value.trim();
   const chapter=document.getElementById("printChapter").value.trim();
@@ -14970,8 +14999,8 @@ setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.g
  box.style.display=!pop&&cards().length?'flex':'none'; { const bar=document.getElementById('stickyBar'), up=bar&&bar.getClientRects().length; const bt=up?(window.innerHeight-bar.getBoundingClientRect().top+8)+'px':''; box.style.bottom=bt||'calc(86px + env(safe-area-inset-bottom,0px))'; pad.style.bottom=box.style.bottom; } if(box.style.display==='none') pad.style.display='none'; },700);
 })();
 </script>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v102</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v102</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v103</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v103</div><style>@media print{#sscVer{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
