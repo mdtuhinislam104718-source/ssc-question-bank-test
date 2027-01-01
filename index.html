@@ -2,7 +2,7 @@
 
 <html lang="bn" translate="no" class="notranslate">
 <head>
-<meta name="ssc-build" content="v109">
+<meta name="ssc-build" content="v110">
 <meta name="google" content="notranslate">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
@@ -12465,7 +12465,10 @@ function qbSavePaper(){
   const snap={fields:qbReadForm(),data:JSON.parse(JSON.stringify(getSelectionViewData()))};
   qbIdb('readwrite',st=>st.put(snap,paper.at)).catch(e=>console.warn('paper snapshot',e));
   const same=x=>JSON.stringify([x.ids,x.f])===JSON.stringify([paper.ids,paper.f]);
-  qbStorePapers([paper,...qbPapers().filter(x=>!same(x))].slice(0,50));
+  qbPapers().filter(same).forEach(x=>qbForget(x.at));
+  paper.by=window.qbCloud&&window.qbCloud()?.who;
+  qbStorePapers([paper,...qbPapers().filter(x=>!same(x))].slice(0,100));
+  setTimeout(qbSync,800);
 }
 /* V104: বানানোর সময়ের হুবহু কপি (প্রশ্ন + শিক্ষক-তথ্য + print অপশন) */
 function qbIdb(mode,run){ return new Promise((ok,no)=>{ const o=indexedDB.open('qb_papers_db',1);
@@ -12520,11 +12523,44 @@ async function qbRestoreExtra(data){
     try{ await window.qbSaveChapters({add:u(merged.add),hide:u(merged.hide),label:merged.label}); }catch(e){ alert('অধ্যায়ের তালিকা cloud-এ save হয়নি: '+e.message); }
   }
 }
+/* V110: saved প্রশ্নপত্র প্রত্যেক user-এর নিজের cloud-এ থাকে, login করলে নিজে আসে */
+function qbGone(){ try{ return JSON.parse(localStorage.getItem('qb_papers_gone')||'[]'); }catch(e){ return []; } }
+function qbForget(at){ try{ localStorage.setItem('qb_papers_gone',JSON.stringify([...new Set([...qbGone(),at])].slice(-200))); }catch(e){} }
+let qbSyncing=null, qbSyncAgain=false, qbSyncNote='';
+function qbSync(){
+  if(qbSyncing){ qbSyncAgain=true; return qbSyncing; }
+  qbSyncing=(async()=>{
+    const c=window.qbCloud&&window.qbCloud(); if(!c) return false;
+    const docs={}; (await c.col.get()).forEach(d=>docs[d.id]=d.data());
+    const gone=new Set(qbGone());
+    for(const [id,d] of Object.entries(docs)) if(d.deleted) gone.add(Number(id));
+    for(const at of qbGone()) if(docs[at]&&!docs[at].deleted) await c.col.doc(String(at)).set({deleted:true});
+    for(const x of qbPapers()){
+      if(gone.has(x.at)||docs[x.at]||(x.by&&x.by!==c.who)) continue;
+      const v=await qbIdb('readonly',st=>st.get(x.at)).catch(()=>null);
+      let snap=JSON.stringify(v||null);
+      if(snap.length>300000&&v) snap=JSON.stringify(v,(k,val)=>typeof val==='string'&&val.startsWith('data:image')?'':val);
+      await c.col.doc(String(x.at)).set({meta:JSON.stringify({...x,by:c.who}),snap});
+    }
+    const incoming=[];
+    for(const [id,d] of Object.entries(docs)){
+      if(d.deleted||gone.has(Number(id))||qbPapers().some(x=>x.at===Number(id))) continue;
+      const m=JSON.parse(d.meta), v=JSON.parse(d.snap||'null'); if(v) await qbIdb('readwrite',st=>st.put(v,m.at)); incoming.push(m);
+    }
+    const list=[...qbPapers(),...incoming].filter(x=>!gone.has(x.at)).map(x=>x.by?x:{...x,by:c.who}).sort((a,b)=>b.at-a.at).slice(0,100);
+    localStorage.setItem('qb_papers',JSON.stringify(list)); qbSyncNote=''; return true;
+  })().catch(e=>{ console.warn('paper sync',e); qbSyncNote='⚠️ Cloud sync হয়নি: '+e.message; return false; })
+    .then(ok=>{ qbSyncing=null; qbShowPapers(); if(qbSyncAgain){ qbSyncAgain=false; return qbSync(); } return ok; });
+  return qbSyncing;
+}
+window.addEventListener('load',()=>{ const t=setInterval(()=>{ if(window.qbCloud&&window.qbCloud()){ clearInterval(t); qbSync(); } },2000);
+  document.getElementById('qbPapersBox')?.addEventListener('toggle',e=>{ if(e.target.open) qbSync(); }); });
 function qbShowPapers(){
   const box=document.getElementById('qbPapers'); if(!box) return; const list=qbPapers();
-  box.innerHTML=list.length?list.map((x,i)=>`<div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-top:8px"><b>${esc(x.f.printTitle)}</b> — ${esc(x.f.printSubject)}<div class="small">${esc(x.f.printChapter)} · ${x.ids.length} টি প্রশ্ন · ${new Date(x.at).toLocaleDateString('bn-BD')}</div><div style="display:flex;gap:8px;margin-top:6px"><button type="button" onclick="qbViewPaper(${i})">👁️ দেখুন</button><button type="button" onclick="qbOpenPaper(${i})">খুলুন / Print</button><button type="button" class="light" onclick="qbDeletePaper(${i})">🗑️ মুছুন</button></div></div>`).join(''):'<p class="small">এখনো কোনো প্রশ্নপত্র save হয়নি। Print / Save PDF চাপলে এখানে জমা হবে।</p>';
+  const who=window.qbCloud&&window.qbCloud()?.who, mine=x=>!x.by||!who||x.by===who;
+  box.innerHTML=(qbSyncNote?`<p class="small">${esc(qbSyncNote)}</p>`:'')+(list.some(mine)?list.map((x,i)=>!mine(x)?'':`<div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-top:8px"><b>${esc(x.f.printTitle)}</b> — ${esc(x.f.printSubject)}<div class="small">${esc(x.f.printChapter)} · ${x.ids.length} টি প্রশ্ন · ${new Date(x.at).toLocaleDateString('bn-BD')}</div><div style="display:flex;gap:8px;margin-top:6px"><button type="button" onclick="qbViewPaper(${i})">👁️ দেখুন</button><button type="button" onclick="qbOpenPaper(${i})">খুলুন / Print</button><button type="button" class="light" onclick="qbDeletePaper(${i})">🗑️ মুছুন</button></div></div>`).join(''):'<p class="small">এখনো কোনো প্রশ্নপত্র save হয়নি। Print / Save PDF চাপলে এখানে জমা হবে।</p>');
 }
-function qbDeletePaper(i){ const list=qbPapers(); if(!list[i]||!confirm('এই প্রশ্নপত্রটা তালিকা থেকে মুছবেন? (প্রশ্ন মুছবে না)')) return; const [gone]=list.splice(i,1); qbIdb('readwrite',st=>st.delete(gone.at)).catch(()=>{}); qbStorePapers(list); }
+function qbDeletePaper(i){ const list=qbPapers(); if(!list[i]||!confirm('এই প্রশ্নপত্রটা তালিকা থেকে মুছবেন? (প্রশ্ন মুছবে না)')) return; const [gone]=list.splice(i,1); qbForget(gone.at); setTimeout(qbSync,0); qbIdb('readwrite',st=>st.delete(gone.at)).catch(()=>{}); qbStorePapers(list); }
 function qbOpenPaper(i){
   const x=qbPapers()[i]; if(!x) return;
   if(selectedIds.size&&!confirm('এখন যে প্রশ্নগুলো tick করা আছে, সেগুলোর বদলে saved প্রশ্নপত্রের প্রশ্ন বাছা হবে।')) return;
@@ -14458,6 +14494,7 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   const tick=setInterval(()=>{ if(listening||!fbDb||!fbUser) return; listening=true;
     ref().onSnapshot(d=>window.qbApplyChapters(d.data()||{}), e=>{ listening=false; console.warn("chapters",e); clearInterval(tick); }); },1500);
   window.qbSaveChapters=patch=>ref().set(patch,{merge:true});
+  window.qbCloud=()=>fbDb&&fbUser&&fbUser.email?{who:fbUser.email.toLowerCase(),col:fbDb.collection("user_papers").doc(fbUser.email.toLowerCase()).collection("items")}:null;
 }
   const col = n => bankRef().collection(n);
   const canWrite = () => fbUserRole === "admin" || fbUserRole === "editor";
@@ -15064,8 +15101,8 @@ setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.g
  box.style.display=!pop&&cards().length?'flex':'none'; { const bar=document.getElementById('stickyBar'), up=bar&&bar.getClientRects().length; const bt=up?(window.innerHeight-bar.getBoundingClientRect().top+8)+'px':''; box.style.bottom=bt||'calc(86px + env(safe-area-inset-bottom,0px))'; pad.style.bottom=box.style.bottom; } if(box.style.display==='none') pad.style.display='none'; },700);
 })();
 </script>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v109</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v109</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v110</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v110</div><style>@media print{#sscVer{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
