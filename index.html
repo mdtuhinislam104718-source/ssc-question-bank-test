@@ -2,7 +2,7 @@
 
 <html lang="bn" translate="no" class="notranslate">
 <head>
-<meta name="ssc-build" content="v108">
+<meta name="ssc-build" content="v109">
 <meta name="google" content="notranslate">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
@@ -10068,7 +10068,9 @@ function buildBackupData(){
     mcqs:mcqs,
     selectedIds:[...selectedIds],
     deletedQuestionKeys:[...getDeletedQuestionKeys()],
-    deletedItems:deletedItems
+    deletedItems:deletedItems,
+    qbPapers:qbPapers(),
+    qbChapters:qbDoc
   };
 }
 // SHA-256 integrity seal: detects accidental/corrupt edits to exported backup files.
@@ -10077,6 +10079,10 @@ function backupCanonicalText(payload){
   return JSON.stringify(copy);
 }
 async function sealBackup(payload){
+  /* V109: saved প্রশ্নপত্রের হুবহু কপিও backup-এ যায় (checksum-এর আগে) */
+  const snaps={};
+  for(const x of payload.qbPapers||[]){ const v=await qbIdb('readonly',st=>st.get(x.at)).catch(()=>null); if(v) snaps[x.at]=v; }
+  payload.qbSnapshots=snaps;
   if(!window.crypto?.subtle){payload.backupVersion=3;return payload;} // Insecure context: checksum possible না, তাই v3 (checksum ছাড়া) হিসেবে save।
   const bytes=new TextEncoder().encode(backupCanonicalText(payload));
   const digest=await crypto.subtle.digest("SHA-256",bytes);
@@ -10368,6 +10374,7 @@ function importBackupFile(event){
         try{if(mergedState.ssc_board_catalog_v1!==undefined)standaloneBoards=JSON.parse(mergedState.ssc_board_catalog_v1)||[];}catch(e){}
         try{if(mergedState.ssc_topic_order_v1!==undefined)topicOrder=JSON.parse(mergedState.ssc_topic_order_v1)||[];}catch(e){}
       }
+      await qbRestoreExtra(data);
       // Duplicate identity is type-aware and includes the full written-question content.
       // Images and metadata are intentionally excluded so adding the same question with
       // a different attached image/board/year does not create another duplicate record.
@@ -12493,6 +12500,25 @@ async function qbViewPaper(i){
     <div style="text-align:center;margin-top:10px">${f.printInstitute?`<h3 style="margin:2px">${esc(f.printInstitute)}</h3>`:''}<b>${esc(f.printTitle||'')}</b><div>শ্রেণি: ${esc(f.printClass||'')}</div><div>${esc(f.printSubject||'')}${f.printChapter?' | '+esc(f.printChapter):''}</div><div class="small">সময়: ${esc(f.printTime||'')} · পূর্ণমান: ${esc(f.printMarks||'')}</div>${who?`<div class="small">${esc(who)}</div>`:''}</div>${body}`;
   v.addEventListener('click',e=>{ const a=e.target.closest('[data-a]')?.dataset.a; if(!a) return; if(a==='ans'){ e.target.closest('[data-a]').textContent=v.classList.toggle('noans')?'উত্তর দেখান':'উত্তর লুকান'; return; } v.remove(); if(a==='print') qbOpenPaper(i); });
   document.body.appendChild(v);
+}
+/* V109: backup থেকে saved প্রশ্নপত্র ও অধ্যায়ের পরিবর্তন ফেরানো (এখনকার কিছু মোছে না) */
+async function qbRestoreExtra(data){
+  const have=qbPapers(), ats=new Set(have.map(x=>x.at));
+  const extra=(Array.isArray(data.qbPapers)?data.qbPapers:[]).filter(x=>x&&x.f&&Array.isArray(x.ids)&&!ats.has(x.at));
+  for(const x of extra){ const v=(data.qbSnapshots||{})[x.at]; if(v) await qbIdb('readwrite',st=>st.put(v,x.at)).catch(e=>console.warn('paper restore',e)); }
+  if(extra.length) qbStorePapers([...have,...extra].sort((a,b)=>b.at-a.at).slice(0,50));
+  const b=data.qbChapters; if(!b||typeof b!=='object') return;
+  const merged={add:{},label:{},hide:{}};
+  for(const kind of ['add','hide']){
+    const now=(qbDoc[kind])||{}, old=(kind==='hide'&&Object.keys(now).length)?{}:(b[kind]||{});
+    for(const sub of new Set([...Object.keys(now),...Object.keys(old)])) merged[kind][sub]=[...new Set([...(now[sub]||[]),...(old[sub]||[])])];
+  }
+  for(const sub of new Set([...Object.keys(b.label||{}),...Object.keys(qbDoc.label||{})])) merged.label[sub]={...(b.label||{})[sub],...(qbDoc.label||{})[sub]};
+  window.qbApplyChapters(merged);
+  if(window.qbSaveChapters&&document.body.dataset.role==='admin'&&[merged.add,merged.hide,merged.label].some(o=>Object.keys(o).length)){
+    const u=o=>Object.fromEntries(Object.entries(o).filter(([,l])=>l.length).map(([k,l])=>[k,firebase.firestore.FieldValue.arrayUnion(...l)]));
+    try{ await window.qbSaveChapters({add:u(merged.add),hide:u(merged.hide),label:merged.label}); }catch(e){ alert('অধ্যায়ের তালিকা cloud-এ save হয়নি: '+e.message); }
+  }
 }
 function qbShowPapers(){
   const box=document.getElementById('qbPapers'); if(!box) return; const list=qbPapers();
@@ -15038,8 +15064,8 @@ setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.g
  box.style.display=!pop&&cards().length?'flex':'none'; { const bar=document.getElementById('stickyBar'), up=bar&&bar.getClientRects().length; const bt=up?(window.innerHeight-bar.getBoundingClientRect().top+8)+'px':''; box.style.bottom=bt||'calc(86px + env(safe-area-inset-bottom,0px))'; pad.style.bottom=box.style.bottom; } if(box.style.display==='none') pad.style.display='none'; },700);
 })();
 </script>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v108</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v108</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v109</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v109</div><style>@media print{#sscVer{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
