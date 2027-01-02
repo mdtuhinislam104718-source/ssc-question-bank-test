@@ -1,12 +1,12 @@
 {
- "name": "All QBank",
- "short_name": "All QBank",
+ "name": "QB Test",
+ "short_name": "QB Test",
  "id": "./",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "background_color": "#ffffff",
- "theme_color": "#245a9c",
+ "theme_color": "#c2410c",
  "icons": [
   {
    "src": "allqbank-192.png",
