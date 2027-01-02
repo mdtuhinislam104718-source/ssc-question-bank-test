@@ -2,7 +2,7 @@
 
 <html lang="bn" translate="no" class="notranslate">
 <head>
-<meta name="ssc-build" content="v110">
+<meta name="ssc-build" content="v111">
 <meta name="google" content="notranslate">
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
@@ -14303,8 +14303,10 @@ html[data-theme="dark"] .mcq-photo,html[data-theme="dark"] .questionPhotoSide{ba
   var last=0;
   function report(msg){
     try{console.error('[SSC app]',msg);}catch(e){}
+    /* V111: internet না থাকার কারণে ব্যর্থতা কোনো ত্রুটি নয় */
+    if(navigator.onLine===false||/offline|network|unavailable|failed to (fetch|get)|load failed/i.test(String(msg))) return;
     var now=Date.now(); if(now-last<4000) return; last=now;
-    try{ if(typeof appToast==='function') appToast('\u26A0\uFE0F \u098F\u0995\u099F\u09BF \u09A4\u09CD\u09B0\u09C1\u099F\u09BF \u09B9\u09AF\u09BC\u09C7\u099B\u09C7 \u2014 \u0986\u09AA\u09A8\u09BE\u09B0 \u09A1\u09BE\u099F\u09BE \u09A8\u09BF\u09B0\u09BE\u09AA\u09A6\u0964 \u09AA\u09C7\u099C \u09B0\u09BF\u09B2\u09CB\u09A1 \u0995\u09B0\u09C1\u09A8\u0964','error'); }catch(e){}
+    try{ if(typeof appToast==='function') appToast('\u26A0\uFE0F \u098F\u0995\u099F\u09BF \u09A4\u09CD\u09B0\u09C1\u099F\u09BF \u09B9\u09AF\u09BC\u09C7\u099B\u09C7 \u2014 \u0986\u09AA\u09A8\u09BE\u09B0 \u09A1\u09BE\u099F\u09BE \u09A8\u09BF\u09B0\u09BE\u09AA\u09A6\u0964 \u09AA\u09C7\u099C \u09B0\u09BF\u09B2\u09CB\u09A1 \u0995\u09B0\u09C1\u09A8\u0964'+' ['+String(msg).slice(0,80)+']','error'); }catch(e){}
   }
   window.addEventListener('error',function(e){ if(e&&e.message&&!/ResizeObserver/.test(e.message)) report(e.message); });
   window.addEventListener('unhandledrejection',function(e){ report(e&&e.reason&&e.reason.message||e.reason||'promise rejected'); });
@@ -15101,8 +15103,8 @@ setInterval(()=>{ const pop=[...document.querySelectorAll('.modal')].some(m=>m.g
  box.style.display=!pop&&cards().length?'flex':'none'; { const bar=document.getElementById('stickyBar'), up=bar&&bar.getClientRects().length; const bt=up?(window.innerHeight-bar.getBoundingClientRect().top+8)+'px':''; box.style.bottom=bt||'calc(86px + env(safe-area-inset-bottom,0px))'; pad.style.bottom=box.style.bottom; } if(box.style.display==='none') pad.style.display='none'; },700);
 })();
 </script>
-<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v110</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
-<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v110</div><style>@media print{#sscVer{display:none!important}}</style>
+<div id="sscEnvBadge" style="position:fixed;top:0;left:0;z-index:99999;background:#d97706;color:#fff;font:700 11px sans-serif;padding:2px 9px;border-radius:0 0 9px 0;pointer-events:none">🧪 TEST v111</div><style>@media print{#sscEnvBadge{display:none!important}}</style>
+<div id="sscVer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:9997;font:10px sans-serif;color:#64748b;opacity:.7;pointer-events:none">v111</div><style>@media print{#sscVer{display:none!important}}</style>
 <script>
 /* V52 — (১) Bank-এর ভেতরের duplicate খোঁজা (অপশনের অবস্থান আলাদা হলেও ধরে)  (২) CQ-র অংশে SQ/অনুধাবনমূলক প্রশ্ন টিক দিয়ে বসানো */
 (function(){
