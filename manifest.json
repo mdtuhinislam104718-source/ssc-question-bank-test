@@ -1,6 +1,6 @@
 {
- "name": "Question Bank",
- "short_name": "Question Bank",
+ "name": "All QBank",
+ "short_name": "All QBank",
  "id": "./",
  "start_url": "./",
  "scope": "./",
@@ -9,25 +9,25 @@
  "theme_color": "#245a9c",
  "icons": [
   {
-   "src": "icon-192.png",
+   "src": "allqbank-192.png",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "icon-192.png",
+   "src": "allqbank-192.png",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "maskable"
   },
   {
-   "src": "icon-512.png",
+   "src": "allqbank-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "icon-512.png",
+   "src": "allqbank-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
